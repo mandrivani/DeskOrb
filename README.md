@@ -8,6 +8,10 @@
 
 A modern, lightweight **Windows 11 Custom Desktop & Mini OS** built with **Electron** — designed for speed, cleanliness, and zero clutter.
 
+<p align="center">
+  <img src="assets/screenshot.jpg" alt="DeskOrb v1.3.0 Preview" width="100%" />
+</p>
+
 ## ✨ Features
 
 - **Clean Work Area Desktop**: Borderless full work-area mode keeping the native Windows 11 taskbar visible (with DPI-scaling fixes for 14" monitors & multi-monitor support). Default clean view hides Desktop icons & category badges until toggled.
