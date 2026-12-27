@@ -1,5 +1,11 @@
 # 🌌 DeskOrb
 
+[![Release](https://img.shields.io/github/v/release/mandrivani/DeskOrb?color=38bdf8&style=flat-square)](https://github.com/mandrivani/DeskOrb/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/mandrivani/DeskOrb/total?color=10b981&style=flat-square)](https://github.com/mandrivani/DeskOrb/releases)
+[![Stars](https://img.shields.io/github/stars/mandrivani/DeskOrb?color=f59e0b&style=flat-square)](https://github.com/mandrivani/DeskOrb/stargazers)
+[![License](https://img.shields.io/github/license/mandrivani/DeskOrb?color=8b5cf6&style=flat-square)](LICENSE)
+![Windows](https://img.shields.io/badge/platform-Windows%2011%20(x64)-0078D6?style=flat-square)
+
 A modern, lightweight **Windows 11 Custom Desktop & Mini OS** built with **Electron** — designed for speed, cleanliness, and zero clutter.
 
 ## ✨ Features
