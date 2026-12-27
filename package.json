@@ -1,0 +1,55 @@
+{
+  "name": "deskorb",
+  "version": "1.3.0",
+  "description": "Windows 11 Custom Desktop OS: Spotlight App Search, Draggable Dock, Office Hub Radial, Image/Doc Converter, Offline Music & Movie Players, Weather & Prayer Times with Adhan, YouTube Downloader (H.264/AAC), and Neon Snake.",
+  "author": "Dani Hardiansyah",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "com.danihardiansyah.deskorb",
+    "productName": "DeskOrb",
+    "copyright": "Copyright © 2026 DeskOrb",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DeskOrb"
+    }
+  },
+  "dependencies": {
+    "docx": "^9.21.0",
+    "mammoth": "^1.8.0",
+    "marked": "^15.0.0",
+    "pdf-lib": "^1.17.1",
+    "pdf-parse": "^2.4.5",
+    "sharp": "^0.33.5",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.18.0"
+  }
+}

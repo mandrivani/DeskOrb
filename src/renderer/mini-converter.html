@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title></title>
+  <style>
+    :root {
+      --text: #f8fafc;
+      --text-2: rgba(226, 232, 240, 0.78);
+      --accent: #38bdf8;
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent !important;
+      font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+      color: var(--text);
+    }
+    button { font-family: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+
+    .wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stage {
+      position: relative;
+      width: 260px;
+      height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .orbit-ring {
+      position: absolute;
+      width: 204px;
+      height: 204px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.18);
+      pointer-events: none;
+      opacity: 0.45;
+      transition: transform 0.35s ease, border-color 0.25s ease, opacity 0.25s ease;
+    }
+    .stage.has-files .orbit-ring { opacity: 1; border-color: rgba(56, 189, 248, 0.45); }
+    .stage.drag-over .orbit-ring { transform: scale(1.08); border-color: var(--accent); opacity: 1; }
+
+    .orb-comet-ring {
+      position: absolute;
+      width: 204px;
+      height: 204px;
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background: conic-gradient(
+        from 0deg,
+        transparent 0deg,
+        transparent 270deg,
+        rgba(56, 189, 248, 0.28) 315deg,
+        rgba(167, 139, 250, 0.8) 345deg,
+        #ffffff 358deg,
+        transparent 360deg
+      );
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+      animation: orbCometSpin 3.2s linear infinite;
+    }
+    .orb-comet-ring::after {
+      content: '';
+      position: absolute;
+      top: -3.5px;
+      left: 50%;
+      width: 7px;
+      height: 7px;
+      margin-left: -3.5px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 8px 2px rgba(56, 189, 248, 0.95);
+    }
+    .stage.has-files .orb-comet-ring,
+    .stage.drag-over .orb-comet-ring { opacity: 0.9; }
+    @keyframes orbCometSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .orb-core {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 30% 25%, rgba(56, 189, 248, 0.42), transparent 58%),
+        radial-gradient(circle at 75% 80%, rgba(139, 92, 246, 0.45), transparent 58%),
+        rgba(12, 18, 34, 0.94);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.36),
+        inset 0 0 22px rgba(56, 189, 248, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+      padding: 10px;
+      cursor: grab;
+      z-index: 2;
+      overflow: hidden;
+      transition: transform 0.22s var(--ease-spring), border-color 0.2s ease, box-shadow 0.22s ease;
+    }
+    .orb-core:active { cursor: grabbing; transform: scale(0.95); }
+    .stage.drag-over .orb-core {
+      transform: scale(1.06);
+      border-color: #fff;
+      box-shadow: inset 0 0 28px rgba(56, 189, 248, 0.45);
+    }
+    .orb-core.success { border-color: #34d399; box-shadow: inset 0 0 28px rgba(52, 211, 153, 0.45); }
+    .orb-core.error { border-color: #f87171; box-shadow: inset 0 0 28px rgba(248, 113, 113, 0.45); }
+
+    .orb-thumb-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.42;
+      pointer-events: none;
+    }
+
+    .orb-svg-ring {
+      position: absolute;
+      inset: -4px;
+      width: calc(100% + 8px);
+      height: calc(100% + 8px);
+      transform: rotate(-90deg);
+      pointer-events: none;
+      z-index: 3;
+    }
+    .orb-svg-ring circle { fill: none; stroke-width: 3; stroke-linecap: round; }
+    .orb-svg-ring .track { stroke: rgba(255, 255, 255, 0.08); }
+    .orb-svg-ring .prog { stroke: url(#orbGrad); stroke-dasharray: 345; stroke-dashoffset: 345; }
+    .orb-core.busy .orb-svg-ring .prog { animation: orbSpin 0.95s linear infinite; stroke-dashoffset: 250; }
+    @keyframes orbSpin {
+      from { transform: rotate(0deg); transform-origin: 50% 50%; }
+      to { transform: rotate(360deg); transform-origin: 50% 50%; }
+    }
+
+    .orb-ico { position: relative; z-index: 2; font-size: 26px; line-height: 1; }
+    .orb-title {
+      position: relative; z-index: 2; font-size: 11px; font-weight: 700; color: #fff;
+      max-width: 88px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .orb-sub { position: relative; z-index: 2; font-size: 9px; color: #bae6fd; }
+
+    .orb-chip {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      min-width: 50px;
+      height: 32px;
+      padding: 0 10px;
+      margin-left: -25px;
+      margin-top: -16px;
+      border-radius: 999px;
+      background: rgba(14, 20, 36, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #f8fafc;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      opacity: 0;
+      transform: translate(0, 0) scale(0.4);
+      pointer-events: none;
+      transition: transform 0.32s var(--ease-spring), opacity 0.2s ease, background 0.15s ease, border-color 0.15s ease;
+      z-index: 4;
+    }
+    .stage.has-files .orb-chip {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(var(--tx), var(--ty)) scale(1);
+    }
+    .orb-chip:hover {
+      background: linear-gradient(135deg, #0ea5e9, #7c3aed);
+      border-color: #fff;
+      transform: translate(var(--tx), var(--ty)) scale(1.16);
+    }
+
+    .ctrl-dot {
+      position: absolute;
+      top: 58px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: var(--text-2);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      transition: all 0.16s ease;
+    }
+    .ctrl-dot.close { right: 54px; }
+    .ctrl-dot.close:hover { background: rgba(239, 68, 68, 0.72); color: #fff; }
+    .ctrl-dot.clear { left: 54px; display: none; }
+    .stage.has-files .ctrl-dot.clear { display: flex; top: 8px; left: 8px; }
+    .stage.has-files .ctrl-dot.close { top: 8px; right: 8px; }
+
+    .dest-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      margin-top: -10px;
+      border-radius: 999px;
+      background: rgba(14, 20, 36, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 10px;
+      color: var(--text-2);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      max-width: 256px;
+    }
+    .dest-val {
+      color: #bae6fd;
+      font-weight: 600;
+      max-width: 100px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .dest-pill button {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 9.5px;
+      font-weight: 600;
+    }
+    .dest-pill button:hover { background: rgba(56, 189, 248, 0.45); }
+
+    .toast {
+      position: fixed;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: 266px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(52, 211, 153, 0.6);
+      color: #a7f3d0;
+      font-size: 10px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      cursor: pointer;
+      z-index: 9;
+    }
+    .toast.show { opacity: 1; pointer-events: auto; }
+    .toast.err { border-color: rgba(248, 113, 113, 0.65); color: #fecaca; }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast" title="Klik untuk buka folder hasil"></div>
+
+  <div class="wrap">
+    <div class="stage" id="stage">
+      <div class="orbit-ring"></div>
+      <div class="orb-comet-ring"></div>
+      <button class="ctrl-dot clear" id="clearBtn" title="Kosongkan file">↺</button>
+      <button class="ctrl-dot close" id="closeBtn" title="Tutup">✕</button>
+      <div id="chips"></div>
+
+      <div class="orb-core" id="core" title="Drop file ke tengah • Geser orb • Klik untuk pilih file">
+        <img class="orb-thumb-bg" id="thumbBg" style="display:none;" alt="" />
+        <svg class="orb-svg-ring" viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="orbGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="100%" stop-color="#8b5cf6" />
+            </linearGradient>
+          </defs>
+          <circle class="track" cx="60" cy="60" r="55" />
+          <circle class="prog" cx="60" cy="60" r="55" />
+        </svg>
+        <div class="orb-ico" id="ico">⊕</div>
+        <div class="orb-title" id="title">Drop File</div>
+        <div class="orb-sub" id="sub">Ctrl+Shift+C</div>
+      </div>
+    </div>
+
+    <div class="dest-pill">
+      <span>Ke:</span>
+      <span class="dest-val" id="destText">Folder asal</span>
+      <button id="destPickBtn">📁</button>
+      <button id="destResetBtn" style="display:none;">✕</button>
+    </div>
+  </div>
+
+  <script>
+    const IMG_EXTS_ALL = new Set(['.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif', '.tiff', '.tif', '.avif', '.svg', '.heic', '.heif']);
+    const DOC_EXTS = new Set(['.docx', '.md', '.markdown', '.txt', '.html', '.htm', '.csv', '.json', '.log']);
+
+    const stage = document.getElementById('stage');
+    const core = document.getElementById('core');
+    const thumbBg = document.getElementById('thumbBg');
+    const ico = document.getElementById('ico');
+    const titleEl = document.getElementById('title');
+    const subEl = document.getElementById('sub');
+    const chipsEl = document.getElementById('chips');
+    const clearBtn = document.getElementById('clearBtn');
+    const closeBtn = document.getElementById('closeBtn');
+    const destText = document.getElementById('destText');
+    const destPickBtn = document.getElementById('destPickBtn');
+    const destResetBtn = document.getElementById('destResetBtn');
+    const toast = document.getElementById('toast');
+
+    let files = [];
+    let outputDir = null;
+    let lastOut = null;
+    let toastTimer = null;
+
+    const getExt = (p) => { const i = p.lastIndexOf('.'); return i >= 0 ? p.slice(i).toLowerCase() : ''; };
+    const getBase = (p) => p.split(/[\\/]/).pop();
+    const toFileUrl = (p) => encodeURI(`file:///${p.replace(/\\/g, '/').replace(/^\/+/, '')}`).replace(/#/g, '%23');
+
+    function showToast(msg, isErr = false, outPath = null) {
+      lastOut = outPath;
+      toast.textContent = msg;
+      toast.className = `toast show${isErr ? ' err' : ''}`;
+      if (!stage.classList.contains('has-files')) window.deskorb.setMiniShape('toast');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+        if (!stage.classList.contains('has-files')) window.deskorb.setMiniShape('idle');
+      }, 4000);
+    }
+    toast.addEventListener('click', () => { if (lastOut) window.deskorb.showInFolder(lastOut); });
+
+    function getActions() {
+      const imgs = files.filter((p) => IMG_EXTS_ALL.has(getExt(p)));
+      const pdfs = files.filter((p) => getExt(p) === '.pdf');
+      const docs = files.filter((p) => DOC_EXTS.has(getExt(p)));
+      const list = [];
+
+      if (imgs.length && !pdfs.length && !docs.length) {
+        ['png', 'jpg', 'webp', 'ico', 'avif', 'gif'].forEach((fmt) => {
+          list.push({
+            label: fmt.toUpperCase(),
+            run: async () => {
+              const res = await window.deskorb.convertImages(imgs, fmt, outputDir);
+              if (res.results?.length) return { msg: `✓ ${res.results.length} → ${fmt.toUpperCase()}`, out: res.results[0].outputPath };
+              throw new Error(res.errors?.[0]?.error || 'Konversi gagal');
+            }
+          });
+        });
+        list.push({
+          label: 'PDF',
+          run: async () => {
+            const r = await window.deskorb.imagesToPdf(imgs, outputDir);
+            return { msg: `✓ ${getBase(r.outputPath)}`, out: r.outputPath };
+          }
+        });
+        return list;
+      }
+
+      if (pdfs.length) {
+        list.push({
+          label: 'WORD',
+          run: async () => {
+            let last = null;
+            for (const f of pdfs) last = await window.deskorb.pdfToDocx(f, outputDir);
+            return { msg: `✓ ${getBase(last.outputPath)}`, out: last.outputPath };
+          }
+        });
+        list.push({
+          label: 'EXCEL',
+          run: async () => {
+            let last = null;
+            for (const f of pdfs) last = await window.deskorb.pdfToXlsx(f, outputDir);
+            return { msg: `✓ ${getBase(last.outputPath)}`, out: last.outputPath };
+          }
+        });
+        list.push({
+          label: 'TXT',
+          run: async () => {
+            let last = null;
+            for (const f of pdfs) last = await window.deskorb.pdfToTxt(f, outputDir);
+            return { msg: `✓ ${getBase(last.outputPath)}`, out: last.outputPath };
+          }
+        });
+        list.push(pdfs.length === 1
+          ? {
+              label: 'SPLIT',
+              run: async () => {
+                const r = await window.deskorb.splitPdf(pdfs[0], outputDir);
+                return { msg: `✓ ${r.pageCount} halaman dipisah`, out: r.outputDir };
+              }
+            }
+          : {
+              label: 'MERGE',
+              run: async () => {
+                const r = await window.deskorb.mergePdfs(pdfs, outputDir);
+                return { msg: `✓ ${r.pageCount} hal. digabung`, out: r.outputPath };
+              }
+            });
+        return list;
+      }
+
+      if (docs.length) {
+        ['pdf', 'html', 'txt'].forEach((fmt) => {
+          list.push({
+            label: fmt.toUpperCase(),
+            run: async () => {
+              let last = null;
+              for (const f of docs) last = await window.deskorb.convertDocument(f, fmt, outputDir);
+              return { msg: `✓ ${getBase(last.outputPath)}`, out: last.outputPath };
+            }
+          });
+        });
+        return list;
+      }
+
+      return list;
+    }
+
+    function render() {
+      chipsEl.innerHTML = '';
+      if (!files.length) {
+        stage.classList.remove('has-files');
+        window.deskorb.setMiniShape('idle');
+        thumbBg.style.display = 'none';
+        ico.textContent = '⊕';
+        titleEl.textContent = 'Drop File';
+        subEl.textContent = 'Ctrl+Shift+C';
+        return;
+      }
+      window.deskorb.setMiniShape('open');
+
+      const first = files[0];
+      if (IMG_EXTS_ALL.has(getExt(first))) {
+        thumbBg.src = toFileUrl(first);
+        thumbBg.style.display = 'block';
+        ico.textContent = files.length > 1 ? String(files.length) : '🖼️';
+      } else {
+        thumbBg.style.display = 'none';
+        ico.textContent = getExt(first) === '.pdf' ? '📕' : '📄';
+      }
+      titleEl.textContent = files.length > 1 ? `${files.length} file` : getBase(first);
+      const acts = getActions();
+      subEl.textContent = acts.length ? 'pilih format ↻' : 'tak didukung';
+
+      const radius = 102;
+      acts.forEach((act, idx) => {
+        const angleRad = ((idx / Math.max(acts.length, 1)) * Math.PI * 2) - Math.PI / 2;
+        const tx = Math.round(Math.cos(angleRad) * radius);
+        const ty = Math.round(Math.sin(angleRad) * radius);
+
+        const btn = document.createElement('button');
+        btn.className = 'orb-chip';
+        btn.textContent = act.label;
+        btn.style.setProperty('--tx', `${tx}px`);
+        btn.style.setProperty('--ty', `${ty}px`);
+        btn.style.transitionDelay = `${idx * 0.03}s`;
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          core.classList.add('busy');
+          subEl.textContent = `${act.label}...`;
+          try {
+            const res = await act.run();
+            core.classList.remove('busy');
+            core.classList.add('success');
+            subEl.textContent = 'Selesai!';
+            showToast(res.msg, false, res.out);
+            setTimeout(() => { core.classList.remove('success'); subEl.textContent = 'pilih format ↻'; }, 1400);
+          } catch (err) {
+            core.classList.remove('busy');
+            core.classList.add('error');
+            subEl.textContent = 'Gagal';
+            showToast(`✕ ${err.message}`, true);
+            setTimeout(() => { core.classList.remove('error'); subEl.textContent = 'pilih format ↻'; }, 1600);
+          }
+        });
+        chipsEl.appendChild(btn);
+      });
+
+      requestAnimationFrame(() => stage.classList.add('has-files'));
+    }
+
+    function addFiles(paths) {
+      const set = new Set(files);
+      for (const p of paths) { if (p && !set.has(p)) { files.push(p); set.add(p); } }
+      render();
+    }
+
+    ['dragenter', 'dragover'].forEach((evt) => {
+      stage.addEventListener(evt, (e) => { e.preventDefault(); stage.classList.add('drag-over'); });
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      stage.addEventListener(evt, (e) => { e.preventDefault(); stage.classList.remove('drag-over'); });
+    });
+    stage.addEventListener('drop', (e) => {
+      const paths = Array.from(e.dataTransfer?.files || [])
+        .map((f) => window.deskorb.getPathForFile(f))
+        .filter(Boolean);
+      if (paths.length) addFiles(paths);
+    });
+
+    // Drag orb window cleanly + click core to pick file
+    let down = false, moved = false, lx = 0, ly = 0;
+    core.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      down = true; moved = false; lx = e.screenX; ly = e.screenY;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!down) return;
+      const dx = e.screenX - lx;
+      const dy = e.screenY - ly;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
+      if (moved) {
+        window.deskorb.moveMiniBy(dx, dy);
+        lx = e.screenX; ly = e.screenY;
+      }
+    });
+    window.addEventListener('mouseup', async () => {
+      if (!down) return;
+      down = false;
+      if (!moved) {
+        const picked = await window.deskorb.pickDocuments();
+        if (picked?.length) addFiles(picked);
+      }
+    });
+
+    destPickBtn.addEventListener('click', async () => {
+      const dir = await window.deskorb.pickFolder();
+      if (dir) {
+        outputDir = dir;
+        destText.textContent = getBase(dir);
+        destText.title = dir;
+        destResetBtn.style.display = 'inline-block';
+      }
+    });
+    destResetBtn.addEventListener('click', () => {
+      outputDir = null;
+      destText.textContent = 'Folder asal';
+      destResetBtn.style.display = 'none';
+    });
+
+    clearBtn.addEventListener('click', () => { files = []; render(); });
+    closeBtn.addEventListener('click', () => window.deskorb.toggleMiniConverter());
+  </script>
+</body>
+</html>

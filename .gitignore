@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+out/
+*.exe
+*.blockmap
+*.yml.bak
+
+# Logs & temp
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Local secrets / user data
+.env
+.env.*
+settings.json
+icon-cache.json
+last-sort-undo.json
