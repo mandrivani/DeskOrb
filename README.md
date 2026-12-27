@@ -40,11 +40,13 @@ winget install yt-dlp.yt-dlp
 winget install yt-dlp.FFmpeg
 ```
 
-## ☕ Support / Traktir Kopi
+## ☕ Support / Traktir Kopi (PayPal)
 
-If you enjoy DeskOrb, feel free to support development!
+If you enjoy DeskOrb, feel free to support development via PayPal!
 
-> *(Tambahkan gambar / link QRIS kamu di sini)*
+<p align="left">
+  <img src="assets/paypal-qr.jpg" alt="PayPal QR Code" width="220" />
+</p>
 
 ## 📄 License
 
