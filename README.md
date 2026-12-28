@@ -16,7 +16,12 @@ A modern, lightweight **Windows 11 Custom Desktop & Mini OS** built with **Elect
 
 - **Clean Work Area Desktop**: Borderless full work-area mode keeping the native Windows 11 taskbar visible (with DPI-scaling fixes for 14" monitors & multi-monitor support). Default clean view hides Desktop icons & category badges until toggled.
 - **Spotlight App Launcher (`/`)**: Instant keyboard-navigable search across Start Menu & Desktop apps with real extracted icons.
-- **Unified Draggable Dock**: Borderless floating dock with macOS magnification wave, unclipped tooltips, drag-and-drop reordering across built-in & custom pinned apps (`.exe`, `.lnk`, `.bat`, `.url`).
+- **Compact Radial Hub Dock**: Streamlined 8-icon borderless dock opening comet-flash radial hubs for **Media Player**, **Graphics**, **Office Hub**, **Mini Game**, **Tools**, **Utility**, and **Pinned Apps** — freely drag-and-drop reorderable.
+- **AI Background Remover Studio (Offline)**: Local ONNX neural segmentation (`@imgly/background-removal-node`) with interactive Before/After split slider, solid color presets (including red/blue ID photo), custom **background image** compositing, and edge feathering.
+- **Graphics Studio**: Batch **Image Compressor** (MozJPEG/WEBP/PNG), **Resize & Crop** (IG Story/Feed/Portrait, YT Thumb, 3×4/4×6 presets), and offline **QR Code Generator**.
+- **Video Split / Cut Studio**: Local `ffmpeg` trimmer with live video preview, dual-handle timeline scrubbing, **Preview Clip**, **Audio Fade In/Out**, and Car Android compatible H.264/AAC export.
+- **Utility Studio**: **Power Timer** (Shutdown / Restart / Sleep / Lock by duration OR exact clock `HH:MM`) and **System Info** (real physical cores, RAM, uptime, IP, Flush DNS, Task Manager, Recycle Bin).
+- **Auto Update Checker**: Live version badge and one-click **Check Update** against GitHub Releases.
 - **Microsoft Office Hub Radial**: Circular radial launcher with bundled crisp Fluent Microsoft 365 icons, comet-flash orbit ring, and multi-version detection (`Office 2007`–`365`, Start Menu `.lnk`, and Store URI fallback).
 - **Radial Image & Document Converter Orb**: Internal & standalone (`Ctrl+Shift+C`) Always-on-Top circular drop orb supporting `PNG`, `JPG`, `WEBP`, `ICO`, `AVIF`, `GIF`, `PDF Merge/Split`, `Images → PDF`, `PDF → DOCX/XLSX/TXT`, and `DOCX/MD/TXT/HTML` conversions.
 - **Offline Local Music Player**: Zero-RAM local player (`.mp3`, `.wav`, `.m4a`, `.flac`, `.ogg`, `.aac`) with playlists, folder import, spinning vinyl disc, live Web Audio FFT spectrum visualizer, shuffle/repeat, and seek bar.
@@ -41,7 +46,7 @@ npm start
 npm run dist
 ```
 
-Output: `dist/DeskOrb Setup 1.3.0.exe` (NSIS x64).
+Output: `dist/DeskOrb Setup 1.4.0.exe` (NSIS x64).
 
 ## 🔐 Requirements for YouTube Downloader (Optional)
 

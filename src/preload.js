@@ -22,14 +22,28 @@ contextBridge.exposeInMainWorld('deskorb', {
   pickMusicFolder: () => ipcRenderer.invoke('music:pick-folder'),
   pickMovieFiles: () => ipcRenderer.invoke('movie:pick-files'),
   pickMovieFolder: () => ipcRenderer.invoke('movie:pick-folder'),
+  cutVideo: (payload) => ipcRenderer.invoke('media:cut-video', payload),
   ytSetVisible: (visible, bounds) => ipcRenderer.invoke('yt:set-visible', { visible, bounds }),
   ytSetBounds: (bounds) => ipcRenderer.send('yt:set-bounds', bounds),
   ytControl: (payload) => ipcRenderer.invoke('yt:control', payload),
   quitApp: () => ipcRenderer.invoke('app:quit'),
+  getAppVersion: () => ipcRenderer.invoke('app:version'),
+  checkUpdate: () => ipcRenderer.invoke('app:check-update'),
 
   // Image converter
   convertImages: (filePaths, targetFormat, outputDir) =>
     ipcRenderer.invoke('image:convert', { filePaths, targetFormat, outputDir }),
+  bgrmRemove: (filePath, model) =>
+    ipcRenderer.invoke('bgrm:remove', { filePath, model }),
+  bgrmSave: (payload) =>
+    ipcRenderer.invoke('bgrm:save', payload),
+  gfxCompress: (payload) => ipcRenderer.invoke('gfx:compress', payload),
+  gfxResize: (payload) => ipcRenderer.invoke('gfx:resize', payload),
+  gfxQrGen: (payload) => ipcRenderer.invoke('gfx:qr-gen', payload),
+  gfxQrSave: (payload) => ipcRenderer.invoke('gfx:qr-save', payload),
+  utilSysInfo: () => ipcRenderer.invoke('util:sys-info'),
+  utilPowerAction: (action) => ipcRenderer.invoke('util:power-action', action),
+  utilQuickTool: (tool) => ipcRenderer.invoke('util:quick-tool', tool),
   pickImages: () => ipcRenderer.invoke('dialog:pick-images'),
   pickFolder: () => ipcRenderer.invoke('dialog:pick-folder'),
   pickApp: () => ipcRenderer.invoke('dialog:pick-app'),
@@ -98,6 +112,9 @@ contextBridge.exposeInMainWorld('deskorb', {
   },
   onYtNavState: (callback) => {
     ipcRenderer.on('yt:nav-state', (_e, state) => callback(state));
+  },
+  onBgrmProgress: (callback) => {
+    ipcRenderer.on('bgrm:progress', (_e, data) => callback(data));
   },
   onYtToggleUi: (callback) => {
     ipcRenderer.on('yt:toggle-ui', () => callback());

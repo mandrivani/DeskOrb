@@ -27,6 +27,16 @@ function getDocConverter() {
   if (!_docConverter) _docConverter = require('./converters/docConverter');
   return _docConverter;
 }
+let _bgRemover = null;
+function getBgRemover() {
+  if (!_bgRemover) _bgRemover = require('./converters/bgRemover');
+  return _bgRemover;
+}
+let _gfxTools = null;
+function getGfxTools() {
+  if (!_gfxTools) _gfxTools = require('./converters/graphicsTools');
+  return _gfxTools;
+}
 const {
   getDesktopPath,
   listDirectory,
@@ -667,6 +677,44 @@ function registerIpc() {
     app.quit();
   });
 
+  ipcMain.handle('app:version', () => app.getVersion());
+
+  ipcMain.handle('app:check-update', async () => {
+    const current = app.getVersion();
+    const parseVer = (v) => String(v || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+    const isNewer = (latest, cur) => {
+      const a = parseVer(latest);
+      const b = parseVer(cur);
+      for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        if ((a[i] || 0) > (b[i] || 0)) return true;
+        if ((a[i] || 0) < (b[i] || 0)) return false;
+      }
+      return false;
+    };
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      const res = await fetch('https://api.github.com/repos/mandrivani/DeskOrb/releases/latest', {
+        headers: { 'User-Agent': `DeskOrb/${current}` },
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      if (!res.ok) return { ok: false, current, error: `HTTP ${res.status}` };
+      const data = await res.json();
+      const latestTag = data.tag_name || current;
+      const hasUpdate = isNewer(latestTag, current);
+      return {
+        ok: true,
+        current,
+        latest: latestTag.replace(/^v/i, ''),
+        hasUpdate,
+        url: data.html_url || 'https://github.com/mandrivani/DeskOrb/releases/latest'
+      };
+    } catch (err) {
+      return { ok: false, current, error: err.message };
+    }
+  });
+
   ipcMain.handle('dialog:pick-images', async () => {
     const res = await dialog.showOpenDialog(launcherWindow, {
       title: 'Pilih Gambar untuk Dikonversi',
@@ -935,6 +983,162 @@ function registerIpc() {
 
   ipcMain.handle('image:convert', async (_e, { filePaths, targetFormat, outputDir }) => {
     return getImageConverter().convertImages(filePaths, targetFormat, outputDir);
+  });
+
+  // Offline AI Image Background Remover (ONNX neural segmentation, lazy-loaded!)
+  ipcMain.handle('bgrm:remove', async (_e, { filePath, model }) => {
+    return getBgRemover().removeBgFromFile(filePath, {
+      model: model || 'medium',
+      onProgress: (pct, msg) => {
+        if (launcherWindow && !launcherWindow.isDestroyed()) {
+          launcherWindow.webContents.send('bgrm:progress', { pct, msg });
+        }
+      }
+    });
+  });
+
+  ipcMain.handle('bgrm:save', async (_e, payload) => {
+    return getBgRemover().saveBgRemovedImage(payload);
+  });
+
+  // Graphics Studio: Compress, Resize/Crop, QR Code Generator (lazy-loaded!)
+  ipcMain.handle('gfx:compress', (_e, payload) => getGfxTools().compressImages(payload));
+  ipcMain.handle('gfx:resize', (_e, payload) => getGfxTools().resizeImages(payload));
+  ipcMain.handle('gfx:qr-gen', (_e, payload) => getGfxTools().generateQrDataUrl(payload));
+  ipcMain.handle('gfx:qr-save', (_e, payload) => getGfxTools().saveQrPng(payload));
+
+  // Utility Studio: System Info & Quick Safe Windows Actions (zero PowerShell!)
+  ipcMain.handle('util:sys-info', () => {
+    const cpus = os.cpus() || [];
+    const totalGb = os.totalmem() / (1024 ** 3);
+    const freeGb = os.freemem() / (1024 ** 3);
+    const usedGb = totalGb - freeGb;
+    const nets = os.networkInterfaces();
+    let localIp = 'Offline / -';
+    for (const name of Object.keys(nets)) {
+      for (const iface of nets[name] || []) {
+        if (iface.family === 'IPv4' && !iface.internal) {
+          localIp = iface.address;
+          break;
+        }
+      }
+      if (localIp !== 'Offline / -') break;
+    }
+    const model = cpus[0]?.model?.trim() || 'Unknown CPU';
+    const threads = cpus.length;
+    // Detect real physical cores cleanly without spawning PowerShell/wmic (removed in Win 11 24H2+)
+    let physicalCores = null;
+    if (/ryzen\s+[3579]\b|threadripper|epyc/i.test(model) && threads >= 4 && threads % 2 === 0) {
+      physicalCores = threads / 2;
+    } else if (/intel.*core.*i[3579]-([1-9]\d{3}|1[01]\d{3})/i.test(model) && !/i5-9|i5-8|i3-[67]/i.test(model) && threads >= 4 && threads % 2 === 0) {
+      physicalCores = threads / 2;
+    }
+    return {
+      hostname: os.hostname(),
+      platform: `Windows ${os.release()} (${os.arch()})`,
+      cpuModel: model,
+      cpuCores: physicalCores || threads,
+      cpuIsPhysical: physicalCores !== null,
+      cpuThreads: threads,
+      ramUsedGb: usedGb.toFixed(1),
+      ramTotalGb: totalGb.toFixed(1),
+      uptimeSec: os.uptime(),
+      localIp
+    };
+  });
+
+  ipcMain.handle('util:power-action', (_e, action) => {
+    const a = String(action || '').toLowerCase();
+    try {
+      if (a === 'shutdown') spawn('shutdown', ['/s', '/t', '0'], { detached: true, stdio: 'ignore' }).unref();
+      else if (a === 'restart') spawn('shutdown', ['/r', '/t', '0'], { detached: true, stdio: 'ignore' }).unref();
+      else if (a === 'lock') spawn('rundll32.exe', ['user32.dll,LockWorkStation'], { detached: true, stdio: 'ignore' }).unref();
+      else if (a === 'sleep') spawn('rundll32.exe', ['powrprof.dll,SetSuspendState', '0,1,0'], { detached: true, stdio: 'ignore' }).unref();
+      else return { ok: false, error: 'Aksi tidak dikenal.' };
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('util:quick-tool', (_e, tool) => {
+    const t = String(tool || '').toLowerCase();
+    return new Promise((resolve) => {
+      if (t === 'flushdns') {
+        const proc = spawn('ipconfig', ['/flushdns'], { windowsHide: true });
+        proc.on('close', (code) => resolve({ ok: code === 0, msg: code === 0 ? 'DNS Cache berhasil dibersihkan!' : `Gagal (kode ${code})` }));
+        proc.on('error', (e) => resolve({ ok: false, msg: e.message }));
+      } else if (t === 'taskmgr') {
+        spawn('taskmgr.exe', [], { detached: true, stdio: 'ignore' }).unref();
+        resolve({ ok: true, msg: 'Membuka Task Manager...' });
+      } else if (t === 'recycle') {
+        spawn('explorer.exe', ['shell:RecycleBinFolder'], { detached: true, stdio: 'ignore' }).unref();
+        resolve({ ok: true, msg: 'Membuka Recycle Bin...' });
+      } else if (t === 'winsettings') {
+        shell.openExternal('ms-settings:').then(() => resolve({ ok: true, msg: 'Membuka Pengaturan Windows...' }));
+      } else {
+        resolve({ ok: false, msg: 'Tool tidak dikenal.' });
+      }
+    });
+  });
+
+  // Video Split / Cut Studio with optional Audio Fade In / Fade Out (via local ffmpeg)
+  ipcMain.handle('media:cut-video', (_e, { inputPath, startSec, endSec, fadeInSec = 0, fadeOutSec = 0, precise = true, outputDir = null }) => {
+    return new Promise((resolve, reject) => {
+      const { ffmpegPath } = getToolStatus();
+      if (!ffmpegPath) return reject(new Error('ffmpeg belum terpasang. Install: winget install yt-dlp.FFmpeg'));
+      if (!inputPath || !fs.existsSync(inputPath)) return reject(new Error('File video tidak ditemukan.'));
+
+      const start = Math.max(0, Number(startSec) || 0);
+      const end = Number(endSec);
+      if (!Number.isFinite(end) || end <= start) {
+        return reject(new Error('Waktu selesai harus lebih besar dari waktu mulai.'));
+      }
+      const duration = end - start;
+      const fIn = Math.max(0, Math.min(duration / 2, Number(fadeInSec) || 0));
+      const fOut = Math.max(0, Math.min(duration / 2, Number(fadeOutSec) || 0));
+      const needAudioFade = fIn > 0 || fOut > 0;
+      const useReencode = precise || needAudioFade;
+
+      const destDir = outputDir || path.dirname(inputPath);
+      const base = path.basename(inputPath, path.extname(inputPath));
+      let outPath = path.join(destDir, `${base}-cut.mp4`);
+      let idx = 1;
+      while (fs.existsSync(outPath)) {
+        outPath = path.join(destDir, `${base}-cut-${idx}.mp4`);
+        idx++;
+      }
+
+      const args = ['-y', '-ss', String(start), '-i', inputPath, '-t', String(duration)];
+      if (useReencode) {
+        args.push('-c:v', 'libx264', '-preset', 'fast', '-crf', '22', '-pix_fmt', 'yuv420p');
+        if (needAudioFade) {
+          const af = [];
+          if (fIn > 0) af.push(`afade=t=in:st=0:d=${fIn.toFixed(2)}`);
+          if (fOut > 0) af.push(`afade=t=out:st=${Math.max(0, duration - fOut).toFixed(2)}:d=${fOut.toFixed(2)}`);
+          args.push('-af', af.join(','));
+        }
+        args.push('-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart');
+      } else {
+        args.push('-c', 'copy', '-movflags', '+faststart');
+      }
+      args.push(outPath);
+
+      const proc = spawn(ffmpegPath, args, { windowsHide: true });
+      let lastErr = '';
+      proc.stderr.on('data', (c) => {
+        const s = c.toString('utf-8').trim();
+        if (s) lastErr = s.split(/\r?\n/).pop();
+      });
+      proc.on('close', (code) => {
+        if (code === 0 && fs.existsSync(outPath)) {
+          resolve({ outPath, duration });
+        } else {
+          reject(new Error(lastErr || `ffmpeg gagal (kode ${code})`));
+        }
+      });
+      proc.on('error', (err) => reject(err));
+    });
   });
 
   ipcMain.handle('doc:images-to-pdf', async (_e, { filePaths, outputDir }) => {

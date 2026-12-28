@@ -1551,7 +1551,7 @@ function clampWidgetToViewport(el) {
 }
 
 function clampAllWidgets() {
-  [musicWidget, movieWidget, ytWidget, dlWidget, soundWidget, timerWidget, notesWidget, infoWidget, gameWidget, officeOrbWrap, radialOrbWrap].forEach(clampWidgetToViewport);
+  [musicWidget, movieWidget, videoCutWidget, bgRmWidget, gfxStudioWidget, utilStudioWidget, ytWidget, dlWidget, soundWidget, timerWidget, notesWidget, infoWidget, gameWidget, officeOrbWrap, catHubWrap, radialOrbWrap].forEach(clampWidgetToViewport);
   syncYtViewBounds();
 }
 
@@ -2671,64 +2671,11 @@ function togglePin(item) {
 }
 
 function renderDockPins() {
-  const dockEl = document.querySelector('.dock');
-  if (!dockEl) return;
-  // Remove previous pinned buttons directly inside .dock
-  dockEl.querySelectorAll('.dock-item[data-pin-path]').forEach((el) => el.remove());
   dockPinsEl.innerHTML = '';
-  dockPinSep.classList.toggle('show', false);
-
-  for (const pin of pinnedItems) {
-    const btn = document.createElement('button');
-    btn.className = 'dock-item';
-    btn.draggable = true;
-    btn.dataset.pinPath = pin.path;
-    btn.dataset.dockKey = `pin:${pin.path}`;
-    const displayName = pin.isDirectory ? pin.name : pin.name.replace(/\.(lnk|url|exe)$/i, '');
-    const tip = document.createElement('span');
-    tip.className = 'dock-tip';
-    tip.textContent = displayName;
-    const ico = document.createElement('span');
-    ico.className = 'dock-icon';
-    const cached = fileIconCache.get(pin.path);
-    if (cached) {
-      ico.innerHTML = `<img src="${cached}" alt="" />`;
-    } else if (pin.isDirectory) {
-      ico.textContent = '📁';
-    } else {
-      ico.textContent = (CAT_STYLE[pin.category] || CAT_STYLE.others).icon;
-      window.deskorb.getFileIcon(pin.path).then((url) => {
-        if (url) {
-          fileIconCache.set(pin.path, url);
-          ico.innerHTML = `<img src="${url}" alt="" />`;
-        }
-      }).catch(() => {});
-    }
-    const dot = document.createElement('span');
-    dot.className = 'dock-dot';
-
-    btn.addEventListener('click', () => {
-      if (pin.isDirectory) {
-        closeOrb();
-        activeFilter = 'all';
-        loadDesktop(pin.path);
-      } else {
-        window.deskorb.openPath(pin.path);
-        showToast(`Membuka ${displayName}`);
-      }
-    });
-    btn.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      togglePin(pin);
-    });
-
-    btn.appendChild(tip);
-    btn.appendChild(ico);
-    btn.appendChild(dot);
-    dockEl.appendChild(btn);
+  // Pinned custom apps now live cleanly inside the Radial "Pinned" Hub!
+  if (typeof activeCatHub !== 'undefined' && activeCatHub === 'pinned' && typeof renderCatHub === 'function') {
+    renderCatHub('pinned');
   }
-  if (typeof applyDockOrder === 'function') applyDockOrder();
 }
 
 // Add Custom App (.exe / .lnk) directly to Dock
@@ -3044,7 +2991,7 @@ canvasScroll.addEventListener('contextmenu', (e) => {
 
 window.addEventListener('click', (e) => {
   if (!ctxMenu.contains(e.target)) hideCtxMenu();
-  if (!wpPopover.contains(e.target) && !wpSettingsBtn.contains(e.target)) wpPopover.classList.remove('open');
+  if (!wpPopover.contains(e.target) && !wpSettingsBtn.contains(e.target) && !e.target.closest?.('#catHubNodes')) wpPopover.classList.remove('open');
 });
 
 // ========================
@@ -4687,6 +4634,1055 @@ if (movieWidget && movieHead) makeDraggable(movieWidget, movieHead);
   });
 
   renderList();
+})();
+
+// ========================
+// OFFLINE AI IMAGE BACKGROUND REMOVER STUDIO
+// ========================
+const bgRmWidget = document.getElementById('bgRmWidget');
+const bgRmHead = document.getElementById('bgRmHead');
+const dockBgRm = document.getElementById('dockBgRm');
+if (bgRmWidget && bgRmHead) makeDraggable(bgRmWidget, bgRmHead);
+
+(function initBgRemover() {
+  if (!bgRmWidget) return;
+  const stage = document.getElementById('bgRmStage');
+  const emptyEl = document.getElementById('bgRmEmpty');
+  const previewLayer = document.getElementById('bgRmPreviewLayer');
+  const beforeWrap = document.getElementById('bgRmBeforeWrap');
+  const beforeImg = document.getElementById('bgRmBeforeImg');
+  const afterWrap = document.getElementById('bgRmAfterWrap');
+  const afterImg = document.getElementById('bgRmAfterImg');
+  const divider = document.getElementById('bgRmDivider');
+  const splitInput = document.getElementById('bgRmSplit');
+  const progWrap = document.getElementById('bgRmProgWrap');
+  const progMsg = document.getElementById('bgRmProgMsg');
+  const progPct = document.getElementById('bgRmProgPct');
+  const progFill = document.getElementById('bgRmProgFill');
+  const pickBtn = document.getElementById('bgRmPickBtn');
+  const modelSelect = document.getElementById('bgRmModelSelect');
+  const processBtn = document.getElementById('bgRmProcessBtn');
+  const colorPicker = document.getElementById('bgRmColorPicker');
+  const bgImgBtn = document.getElementById('bgRmBgImgBtn');
+  const bgImgClearBtn = document.getElementById('bgRmBgImgClearBtn');
+  const featherSlider = document.getElementById('bgRmFeather');
+  const featherVal = document.getElementById('bgRmFeatherVal');
+  const destBtn = document.getElementById('bgRmDestBtn');
+  const saveBtn = document.getElementById('bgRmSaveBtn');
+  const closeBtn = document.getElementById('bgRmCloseBtn');
+
+  let inputPath = null;
+  let resultDataUrl = null;
+  let outputDir = null;
+  let selectedBg = 'transparent';
+  let selectedBgImagePath = null;
+  let busy = false;
+
+  function applySplit(val) {
+    const pct = Math.max(0, Math.min(100, Number(val)));
+    beforeWrap.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+    divider.style.left = `${pct}%`;
+  }
+  splitInput.addEventListener('input', () => applySplit(splitInput.value));
+
+  function applyBgPreview(color) {
+    selectedBg = color;
+    selectedBgImagePath = null;
+    if (bgImgClearBtn) bgImgClearBtn.style.display = 'none';
+    if (bgImgBtn) bgImgBtn.textContent = '🖼 BG';
+    afterWrap.style.background = color === 'transparent' ? 'transparent' : color;
+  }
+
+  bgImgBtn?.addEventListener('click', async () => {
+    const paths = await window.deskorb.pickImages();
+    if (!paths || !paths[0]) return;
+    selectedBgImagePath = paths[0];
+    selectedBg = 'transparent';
+    bgRmWidget.querySelectorAll('.bgrm-swatch').forEach((s) => s.classList.remove('active'));
+    afterWrap.style.background = `url("${toFileUrl(selectedBgImagePath)}") center/cover no-repeat`;
+    if (bgImgClearBtn) bgImgClearBtn.style.display = 'inline-flex';
+    bgImgBtn.textContent = `🖼 ${getBaseName(selectedBgImagePath).slice(0, 12)}`;
+    showToast(`🖼 Background custom diterapkan`);
+  });
+
+  bgImgClearBtn?.addEventListener('click', () => {
+    applyBgPreview('transparent');
+    bgRmWidget.querySelector('.bgrm-swatch.checker')?.classList.add('active');
+  });
+
+  bgRmWidget.querySelectorAll('.bgrm-swatch').forEach((sw) => {
+    sw.addEventListener('click', () => {
+      bgRmWidget.querySelectorAll('.bgrm-swatch').forEach((s) => s.classList.remove('active'));
+      sw.classList.add('active');
+      applyBgPreview(sw.dataset.bg || 'transparent');
+    });
+  });
+  colorPicker.addEventListener('input', () => {
+    bgRmWidget.querySelectorAll('.bgrm-swatch').forEach((s) => s.classList.remove('active'));
+    applyBgPreview(colorPicker.value);
+  });
+  featherSlider.addEventListener('input', () => {
+    featherVal.textContent = `${featherSlider.value}px`;
+  });
+
+  function loadImageFile(filePath) {
+    if (!filePath) return;
+    inputPath = filePath;
+    resultDataUrl = null;
+    const url = toFileUrl(filePath);
+    beforeImg.src = url;
+    afterImg.src = url;
+    emptyEl.style.display = 'none';
+    previewLayer.style.display = 'flex';
+    divider.style.display = 'none';
+    splitInput.style.display = 'none';
+    beforeWrap.style.clipPath = 'inset(0 0 0 0)';
+    processBtn.disabled = false;
+    saveBtn.disabled = true;
+    progWrap.classList.remove('show');
+    showToast(`🖼 Gambar siap: ${getBaseName(filePath)}`);
+  }
+
+  async function pickImage() {
+    const paths = await window.deskorb.pickImages();
+    if (paths && paths[0]) loadImageFile(paths[0]);
+  }
+
+  pickBtn.addEventListener('click', pickImage);
+  stage.addEventListener('click', (e) => {
+    if (!inputPath && !e.target.closest('input')) pickImage();
+  });
+
+  stage.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    stage.classList.add('drag-over');
+  });
+  stage.addEventListener('dragleave', () => stage.classList.remove('drag-over'));
+  stage.addEventListener('drop', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    stage.classList.remove('drag-over');
+    const file = e.dataTransfer?.files?.[0];
+    if (!file) return;
+    const p = window.deskorb.getPathForFile(file);
+    if (p) loadImageFile(p);
+  });
+
+  window.deskorb.onBgrmProgress(({ pct, msg }) => {
+    progWrap.classList.add('show');
+    progMsg.textContent = msg || 'Memproses AI...';
+    progPct.textContent = `${pct || 0}%`;
+    progFill.style.width = `${pct || 0}%`;
+  });
+
+  processBtn.addEventListener('click', async () => {
+    if (!inputPath || busy) return;
+    busy = true;
+    processBtn.disabled = true;
+    pickBtn.disabled = true;
+    saveBtn.disabled = true;
+    progWrap.classList.add('show');
+    progMsg.textContent = 'Memulai AI lokal...';
+    progPct.textContent = '2%';
+    progFill.style.width = '2%';
+
+    try {
+      const res = await window.deskorb.bgrmRemove(inputPath, modelSelect.value);
+      resultDataUrl = res.dataUrl;
+      afterImg.src = resultDataUrl;
+      divider.style.display = 'block';
+      splitInput.style.display = 'block';
+      splitInput.value = '50';
+      applySplit(50);
+      saveBtn.disabled = false;
+      progMsg.textContent = '✓ Background berhasil dihapus! Geser garis untuk bandingkan';
+      progPct.textContent = '100%';
+      progFill.style.width = '100%';
+      showToast('✨ Background berhasil dihapus!');
+    } catch (err) {
+      progMsg.textContent = `Error: ${err.message}`;
+      showToast(`Gagal hapus BG: ${err.message}`, 'err');
+    } finally {
+      busy = false;
+      processBtn.disabled = false;
+      pickBtn.disabled = false;
+    }
+  });
+
+  destBtn.addEventListener('click', async () => {
+    const dir = await window.deskorb.pickFolder();
+    if (dir) {
+      outputDir = dir;
+      destBtn.textContent = `📂 ${getBaseName(dir)}`;
+      destBtn.title = dir;
+    }
+  });
+
+  saveBtn.addEventListener('click', async () => {
+    if (!resultDataUrl) return;
+    saveBtn.disabled = true;
+    try {
+      const res = await window.deskorb.bgrmSave({
+        resultBase64: resultDataUrl,
+        originalPath: inputPath,
+        outputDir,
+        bgColor: selectedBg,
+        bgImagePath: selectedBgImagePath,
+        featherPx: Number(featherSlider.value) || 0
+      });
+      showToast(`💾 Tersimpan: ${getBaseName(res.outPath)}`);
+      window.deskorb.showInFolder(res.outPath);
+    } catch (err) {
+      showToast(`Gagal simpan: ${err.message}`, 'err');
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
+
+  dockBgRm?.addEventListener('click', () => {
+    const open = bgRmWidget.classList.toggle('open');
+    dockBgRm.classList.toggle('active', open);
+    if (open) clampWidgetToViewport(bgRmWidget);
+  });
+  closeBtn.addEventListener('click', () => {
+    bgRmWidget.classList.remove('open');
+    dockBgRm?.classList.remove('active');
+  });
+})();
+
+// ========================
+// DYNAMIC RADIAL CATEGORY HUBS (Media, Graphics, Mini Game, Tools, Utility, Pinned)
+// ========================
+const catHubWrap = document.getElementById('catHubWrap');
+const catHubCloseBtn = document.getElementById('catHubCloseBtn');
+const catHubCenterIcon = document.getElementById('catHubCenterIcon');
+const catHubCenterLabel = document.getElementById('catHubCenterLabel');
+const catHubNodes = document.getElementById('catHubNodes');
+var activeCatHub = null;
+
+const clickEl = (id) => () => document.getElementById(id)?.click();
+function getCatHubDef(key) {
+  switch (key) {
+    case 'media':
+      return {
+        icon: '🎬', iconSrc: '../../assets/media/media.png', label: 'Media', glow: 'rgba(244,63,94,0.85)',
+        items: [
+          { icon: '🎶', iconSrc: '../../assets/media/music.png', label: 'Music', glow: 'rgba(244,63,94,0.85)', action: clickEl('dockYtm') },
+          { icon: '🎬', iconSrc: '../../assets/media/movie.png', label: 'Movie', glow: 'rgba(59,130,246,0.85)', action: clickEl('dockMovie') },
+          { icon: '✂', label: 'Cut Video', glow: 'rgba(244,63,94,0.85)', action: () => openVideoCut() },
+          { icon: '▶', iconSrc: '../../assets/media/youtube.png', label: 'YouTube', glow: 'rgba(239,68,68,0.9)', action: clickEl('dockYt') },
+          { icon: '⬇', iconSrc: '../../assets/media/downloader.png', label: 'Downloader', glow: 'rgba(16,185,129,0.85)', action: clickEl('dockDl') }
+        ]
+      };
+    case 'graphics':
+      return {
+        icon: '🎨', label: 'Graphics', glow: 'rgba(236,72,153,0.85)',
+        items: [
+          { icon: '🖼', label: 'Converter', glow: 'rgba(56,189,248,0.85)', action: clickEl('dockImages') },
+          { icon: '🪄', label: 'BG Remover', glow: 'rgba(236,72,153,0.85)', action: clickEl('dockBgRm') },
+          { icon: '🗜', label: 'Compress', glow: 'rgba(16,185,129,0.85)', action: () => openGfxTab('compress') },
+          { icon: '📐', label: 'Resize', glow: 'rgba(59,130,246,0.85)', action: () => openGfxTab('resize') },
+          { icon: '📱', label: 'QR Code', glow: 'rgba(245,158,11,0.85)', action: () => openGfxTab('qr') },
+          { icon: '🌅', label: 'Wallpaper', glow: 'rgba(167,139,250,0.85)', action: () => wpPopover.classList.add('open') }
+        ]
+      };
+    case 'game':
+      return {
+        icon: '🎮', label: 'Mini Game', glow: 'rgba(168,85,247,0.85)',
+        items: [
+          { icon: '🐍', label: 'Neon Snake', glow: 'rgba(16,185,129,0.85)', action: clickEl('dockGame') }
+        ]
+      };
+    case 'tools':
+      return {
+        icon: '🧰', label: 'Tools', glow: 'rgba(245,158,11,0.85)',
+        items: [
+          { icon: '📄', label: 'Doc Convert', glow: 'rgba(139,92,246,0.85)', action: clickEl('dockDocs') },
+          { icon: '📝', label: 'Notes', glow: 'rgba(251,191,36,0.85)', action: clickEl('dockNotes') },
+          { icon: '⏱', label: 'Timer', glow: 'rgba(45,212,191,0.85)', action: clickEl('dockTimer') },
+          { icon: '🎧', label: 'Ambient', glow: 'rgba(244,114,182,0.85)', action: clickEl('dockSound') }
+        ]
+      };
+    case 'utility':
+      return {
+        icon: '⚙', label: 'Utility', glow: 'rgba(56,189,248,0.85)',
+        items: [
+          { icon: '⚡', label: 'Power Timer', glow: 'rgba(239,68,68,0.85)', action: () => openUtilTab('power') },
+          { icon: '🧹', label: 'System Info', glow: 'rgba(99,102,241,0.85)', action: () => openUtilTab('sysinfo') },
+          { icon: '✨', label: 'Auto-Sort', glow: 'rgba(52,211,153,0.85)', action: clickEl('dockSort') },
+          { icon: '📁', label: 'Explorer', glow: 'rgba(251,191,36,0.85)', action: clickEl('dockFolder') },
+          { icon: '⛅', label: 'Cuaca/Sholat', glow: 'rgba(16,185,129,0.85)', action: () => toggleInfoWidget(true) },
+          { icon: '⚙', label: 'Settings', glow: 'rgba(148,163,184,0.85)', action: clickEl('dockSettings') }
+        ]
+      };
+    case 'pinned': {
+      const items = pinnedItems.map((pin) => {
+        const name = pin.isDirectory ? pin.name : pin.name.replace(/\.(lnk|url|exe)$/i, '');
+        return {
+          icon: pin.isDirectory ? '📁' : '🚀',
+          iconPath: pin.isDirectory ? null : pin.path,
+          label: name.length > 10 ? name.slice(0, 10) : name,
+          title: `${name} (klik kanan untuk hapus)`,
+          glow: 'rgba(20,184,166,0.85)',
+          action: () => {
+            if (pin.isDirectory) { closeOrb(); activeFilter = 'all'; loadDesktop(pin.path); }
+            else { window.deskorb.openPath(pin.path); showToast(`Membuka ${name}`); }
+          },
+          onContext: () => togglePin(pin)
+        };
+      });
+      items.push({
+        icon: '＋',
+        label: 'Tambah App',
+        glow: 'rgba(56,189,248,0.85)',
+        keepOpen: true,
+        action: clickEl('dockAddApp')
+      });
+      return { icon: '📌', label: 'Pinned', glow: 'rgba(20,184,166,0.85)', items };
+    }
+    default:
+      return null;
+  }
+}
+
+function closeCatHub() {
+  activeCatHub = null;
+  if (catHubWrap) {
+    catHubWrap.classList.remove('open');
+    setTimeout(() => { if (!catHubWrap.classList.contains('open')) catHubWrap.style.display = 'none'; }, 240);
+  }
+  document.querySelectorAll('.dock-item[data-hub]').forEach((b) => b.classList.remove('active'));
+}
+
+function renderCatHub(key) {
+  const def = getCatHubDef(key);
+  if (!def || !catHubWrap) return;
+  if (def.iconSrc) {
+    catHubCenterIcon.innerHTML = `<img src="${def.iconSrc}" alt="${def.label}" style="width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.45));" />`;
+  } else {
+    catHubCenterIcon.textContent = def.icon;
+  }
+  catHubCenterLabel.textContent = def.label;
+  catHubNodes.innerHTML = '';
+
+  const n = def.items.length;
+  const radius = 36; // percent from center
+  def.items.forEach((it, idx) => {
+    const angle = (n === 1 ? -Math.PI / 2 : (-Math.PI / 2 + (Math.PI * 2 * idx) / n));
+    const ox = 50 + Math.cos(angle) * radius;
+    const oy = 50 + Math.sin(angle) * radius;
+
+    const btn = document.createElement('button');
+    btn.className = 'office-node sat';
+    btn.title = it.title || it.label;
+    btn.style.setProperty('--ox', `${ox.toFixed(1)}%`);
+    btn.style.setProperty('--oy', `${oy.toFixed(1)}%`);
+    btn.style.setProperty('--odelay', `${40 + idx * 45}ms`);
+    btn.style.setProperty('--oglow', it.glow || def.glow);
+
+    const ico = document.createElement('span');
+    ico.style.cssText = 'display:flex;align-items:center;justify-content:center;width:100%;height:100%;';
+    if (it.iconSrc) {
+      ico.innerHTML = `<img src="${it.iconSrc}" alt="${it.label}" />`;
+    } else {
+      ico.textContent = it.icon;
+    }
+    if (it.iconPath) {
+      const cached = fileIconCache.get(it.iconPath);
+      if (cached) ico.innerHTML = `<img src="${cached}" alt="" />`;
+      else {
+        window.deskorb.getFileIcon(it.iconPath).then((url) => {
+          if (url) {
+            fileIconCache.set(it.iconPath, url);
+            ico.innerHTML = `<img src="${url}" alt="" />`;
+          }
+        }).catch(() => {});
+      }
+    }
+    const lbl = document.createElement('span');
+    lbl.className = 'of-lbl';
+    lbl.textContent = it.label;
+    btn.appendChild(ico);
+    btn.appendChild(lbl);
+
+    btn.addEventListener('click', () => {
+      it.action();
+      if (!it.keepOpen) closeCatHub();
+    });
+    if (it.onContext) {
+      btn.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        it.onContext();
+      });
+    }
+    catHubNodes.appendChild(btn);
+  });
+}
+
+(function initCatHubs() {
+  if (!catHubWrap) return;
+
+  // Draggable by background ring
+  let dragging = false, sx = 0, sy = 0, sl = 0, st = 0;
+  catHubWrap.addEventListener('mousedown', (e) => {
+    if (e.target.closest('button')) return;
+    dragging = true;
+    const r = catHubWrap.getBoundingClientRect();
+    sx = e.clientX; sy = e.clientY; sl = r.left; st = r.top;
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    catHubWrap.style.right = 'auto';
+    catHubWrap.style.bottom = 'auto';
+    catHubWrap.style.left = `${Math.max(8, Math.min(window.innerWidth - catHubWrap.offsetWidth - 8, sl + e.clientX - sx))}px`;
+    catHubWrap.style.top = `${Math.max(8, Math.min(window.innerHeight - catHubWrap.offsetHeight - 8, st + e.clientY - sy))}px`;
+  });
+  window.addEventListener('mouseup', () => { dragging = false; });
+
+  document.querySelectorAll('.dock-item[data-hub]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const key = btn.dataset.hub;
+      if (activeCatHub === key && catHubWrap.classList.contains('open')) {
+        closeCatHub();
+        return;
+      }
+      // Close Office Hub if open
+      officeOrbWrap?.classList.remove('open');
+      if (officeOrbWrap) officeOrbWrap.style.display = 'none';
+      document.getElementById('dockOffice')?.classList.remove('active');
+
+      activeCatHub = key;
+      document.querySelectorAll('.dock-item[data-hub]').forEach((b) => b.classList.toggle('active', b === btn));
+      catHubWrap.classList.remove('open');
+      renderCatHub(key);
+      catHubWrap.style.display = 'flex';
+      void catHubWrap.offsetWidth;
+      catHubWrap.classList.add('open');
+      clampWidgetToViewport(catHubWrap);
+    });
+  });
+
+  document.getElementById('dockOffice')?.addEventListener('click', () => closeCatHub());
+  catHubCloseBtn?.addEventListener('click', closeCatHub);
+  document.addEventListener('mousedown', (e) => {
+    if (!catHubWrap.classList.contains('open')) return;
+    if (catHubWrap.contains(e.target) || e.target.closest('.dock-item[data-hub]')) return;
+    closeCatHub();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && catHubWrap.classList.contains('open')) closeCatHub();
+  });
+})();
+
+// ========================
+// GRAPHICS STUDIO (Compress, Resize & Crop, QR Code)
+// ========================
+const gfxStudioWidget = document.getElementById('gfxStudioWidget');
+const gfxStudioHead = document.getElementById('gfxStudioHead');
+if (gfxStudioWidget && gfxStudioHead) makeDraggable(gfxStudioWidget, gfxStudioHead);
+
+function openGfxTab(tab = 'compress') {
+  if (!gfxStudioWidget) return;
+  gfxStudioWidget.classList.add('open');
+  clampWidgetToViewport(gfxStudioWidget);
+  gfxStudioWidget.querySelectorAll('[data-gfxtab]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.gfxtab === tab);
+  });
+  document.getElementById('gfxPaneCompress').style.display = tab === 'compress' ? 'flex' : 'none';
+  document.getElementById('gfxPaneResize').style.display = tab === 'resize' ? 'flex' : 'none';
+  document.getElementById('gfxPaneQr').style.display = tab === 'qr' ? 'flex' : 'none';
+}
+
+(function initGfxStudio() {
+  if (!gfxStudioWidget) return;
+  document.getElementById('gfxCloseBtn')?.addEventListener('click', () => gfxStudioWidget.classList.remove('open'));
+  gfxStudioWidget.querySelectorAll('[data-gfxtab]').forEach((b) => {
+    b.addEventListener('click', () => openGfxTab(b.dataset.gfxtab));
+  });
+
+  const fmtBytes = (n) => n >= 1048576 ? `${(n / 1048576).toFixed(2)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+
+  // 1. COMPRESSOR
+  let cmpFiles = [], cmpDest = null;
+  const cmpPickBtn = document.getElementById('cmpPickBtn');
+  const cmpDestBtn = document.getElementById('cmpDestBtn');
+  const cmpQualSlider = document.getElementById('cmpQualSlider');
+  const cmpQualVal = document.getElementById('cmpQualVal');
+  const cmpFmtSelect = document.getElementById('cmpFmtSelect');
+  const cmpRunBtn = document.getElementById('cmpRunBtn');
+  const cmpResults = document.getElementById('cmpResults');
+
+  cmpQualSlider.addEventListener('input', () => { cmpQualVal.textContent = `${cmpQualSlider.value}%`; });
+  cmpPickBtn.addEventListener('click', async () => {
+    const p = await window.deskorb.pickImages();
+    if (!p || !p.length) return;
+    cmpFiles = p;
+    cmpPickBtn.textContent = `📁 ${p.length} gambar dipilih`;
+    cmpRunBtn.disabled = false;
+  });
+  cmpDestBtn.addEventListener('click', async () => {
+    const d = await window.deskorb.pickFolder();
+    if (d) { cmpDest = d; cmpDestBtn.textContent = `📂 ${getBaseName(d)}`; }
+  });
+  cmpRunBtn.addEventListener('click', async () => {
+    if (!cmpFiles.length) return;
+    cmpRunBtn.disabled = true;
+    cmpRunBtn.textContent = '⏳ Mengompres...';
+    try {
+      const res = await window.deskorb.gfxCompress({
+        filePaths: cmpFiles,
+        quality: Number(cmpQualSlider.value),
+        format: cmpFmtSelect.value,
+        outputDir: cmpDest
+      });
+      cmpResults.innerHTML = res.map((r) => `
+        <div class="gfx-res-row" title="${r.outPath}">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">${getBaseName(r.outPath)}</span>
+          <span style="flex-shrink:0;">${fmtBytes(r.origSize)} → ${fmtBytes(r.newSize)} (${r.savedPct >= 0 ? '-' : '+'}${Math.abs(r.savedPct)}%)</span>
+        </div>
+      `).join('');
+      showToast(`🗜 ${res.length} gambar berhasil dikompres!`);
+    } catch (e) {
+      showToast(`Gagal kompres: ${e.message}`, 'err');
+    } finally {
+      cmpRunBtn.disabled = false;
+      cmpRunBtn.textContent = '🗜 Kompres Sekarang';
+    }
+  });
+
+  // 2. RESIZE & CROP
+  let rszFiles = [], rszDest = null;
+  const rszPickBtn = document.getElementById('rszPickBtn');
+  const rszDestBtn = document.getElementById('rszDestBtn');
+  const rszW = document.getElementById('rszW');
+  const rszH = document.getElementById('rszH');
+  const rszFit = document.getElementById('rszFit');
+  const rszRunBtn = document.getElementById('rszRunBtn');
+  const rszResults = document.getElementById('rszResults');
+
+  gfxStudioWidget.querySelectorAll('.gfx-preset-btn').forEach((pb) => {
+    pb.addEventListener('click', () => {
+      gfxStudioWidget.querySelectorAll('.gfx-preset-btn').forEach((x) => x.classList.remove('active'));
+      pb.classList.add('active');
+      rszW.value = pb.dataset.rw;
+      rszH.value = pb.dataset.rh;
+    });
+  });
+  rszPickBtn.addEventListener('click', async () => {
+    const p = await window.deskorb.pickImages();
+    if (!p || !p.length) return;
+    rszFiles = p;
+    rszPickBtn.textContent = `📁 ${p.length} gambar dipilih`;
+    rszRunBtn.disabled = false;
+  });
+  rszDestBtn.addEventListener('click', async () => {
+    const d = await window.deskorb.pickFolder();
+    if (d) { rszDest = d; rszDestBtn.textContent = `📂 ${getBaseName(d)}`; }
+  });
+  rszRunBtn.addEventListener('click', async () => {
+    if (!rszFiles.length) return;
+    rszRunBtn.disabled = true;
+    rszRunBtn.textContent = '⏳ Memproses...';
+    try {
+      const res = await window.deskorb.gfxResize({
+        filePaths: rszFiles,
+        width: Number(rszW.value),
+        height: Number(rszH.value),
+        fit: rszFit.value,
+        outputDir: rszDest
+      });
+      rszResults.innerHTML = res.map((r) => `
+        <div class="gfx-res-row" title="${r.outPath}">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">${getBaseName(r.outPath)}</span>
+          <span style="flex-shrink:0;">${r.width}×${r.height} ✓</span>
+        </div>
+      `).join('');
+      showToast(`📐 ${res.length} gambar berhasil di-resize!`);
+    } catch (e) {
+      showToast(`Gagal resize: ${e.message}`, 'err');
+    } finally {
+      rszRunBtn.disabled = false;
+      rszRunBtn.textContent = '📐 Resize Sekarang';
+    }
+  });
+
+  // 3. QR CODE GENERATOR
+  const qrInput = document.getElementById('qrTextInput');
+  const qrDark = document.getElementById('qrDarkColor');
+  const qrLight = document.getElementById('qrLightColor');
+  const qrSize = document.getElementById('qrSizeSelect');
+  const qrBox = document.getElementById('qrPreviewBox');
+  const qrSaveBtn = document.getElementById('qrSaveBtn');
+  let qrDataUrl = null;
+  let qrTimer = null;
+
+  async function renderQr() {
+    const text = qrInput.value.trim();
+    if (!text) {
+      qrDataUrl = null;
+      qrSaveBtn.disabled = true;
+      qrBox.innerHTML = '<span style="font-size:11.5px;color:var(--text-3);">Ketik link/teks untuk membuat QR Code</span>';
+      return;
+    }
+    try {
+      const { dataUrl } = await window.deskorb.gfxQrGen({
+        text,
+        darkColor: qrDark.value,
+        lightColor: qrLight.value,
+        size: Number(qrSize.value)
+      });
+      qrDataUrl = dataUrl;
+      qrBox.innerHTML = `<img src="${dataUrl}" alt="QR Code" />`;
+      qrSaveBtn.disabled = false;
+    } catch (e) {
+      qrSaveBtn.disabled = true;
+    }
+  }
+  const scheduleQr = () => { clearTimeout(qrTimer); qrTimer = setTimeout(renderQr, 180); };
+  qrInput.addEventListener('input', scheduleQr);
+  qrDark.addEventListener('input', scheduleQr);
+  qrLight.addEventListener('input', scheduleQr);
+  qrSize.addEventListener('change', scheduleQr);
+  qrSaveBtn.addEventListener('click', async () => {
+    if (!qrDataUrl) return;
+    const dir = await window.deskorb.pickFolder();
+    const res = await window.deskorb.gfxQrSave({ dataUrl: qrDataUrl, outputDir: dir, fileName: 'deskorb-qr' });
+    showToast(`💾 QR tersimpan: ${getBaseName(res.outPath)}`);
+    window.deskorb.showInFolder(res.outPath);
+  });
+})();
+
+// ========================
+// UTILITY STUDIO (Power Timer & System Info / Cleanup)
+// ========================
+const utilStudioWidget = document.getElementById('utilStudioWidget');
+const utilStudioHead = document.getElementById('utilStudioHead');
+if (utilStudioWidget && utilStudioHead) makeDraggable(utilStudioWidget, utilStudioHead);
+
+function openUtilTab(tab = 'power') {
+  if (!utilStudioWidget) return;
+  utilStudioWidget.classList.add('open');
+  clampWidgetToViewport(utilStudioWidget);
+  utilStudioWidget.querySelectorAll('[data-utiltab]').forEach((b) => b.classList.toggle('active', b.dataset.utiltab === tab));
+  document.getElementById('utilPanePower').style.display = tab === 'power' ? 'flex' : 'none';
+  document.getElementById('utilPaneSysinfo').style.display = tab === 'sysinfo' ? 'flex' : 'none';
+  if (tab === 'sysinfo' && typeof refreshUtilSysInfo === 'function') refreshUtilSysInfo();
+}
+
+var refreshUtilSysInfo = async () => {};
+(function initUtilStudio() {
+  if (!utilStudioWidget) return;
+  document.getElementById('utilCloseBtn')?.addEventListener('click', () => utilStudioWidget.classList.remove('open'));
+  utilStudioWidget.querySelectorAll('[data-utiltab]').forEach((b) => {
+    b.addEventListener('click', () => openUtilTab(b.dataset.utiltab));
+  });
+
+  // 1. Power Timer
+  const pwrStatusLbl = document.getElementById('pwrStatusLbl');
+  const pwrCountdown = document.getElementById('pwrCountdown');
+  const pwrActionSelect = document.getElementById('pwrActionSelect');
+  const pwrMinInput = document.getElementById('pwrMinInput');
+  const pwrClockInput = document.getElementById('pwrClockInput');
+  const pwrClockClearBtn = document.getElementById('pwrClockClearBtn');
+  const pwrStartBtn = document.getElementById('pwrStartBtn');
+  const pwrCancelBtn = document.getElementById('pwrCancelBtn');
+  let pwrTimer = null;
+  let pwrRemainSec = 0;
+  let pwrTargetAction = 'shutdown';
+
+  const fmtCd = (sec) => {
+    const s = Math.max(0, Math.floor(sec));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const r = s % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  };
+
+  utilStudioWidget.querySelectorAll('[data-pmin]').forEach((pb) => {
+    pb.addEventListener('click', () => {
+      utilStudioWidget.querySelectorAll('[data-pmin]').forEach((x) => x.classList.remove('active'));
+      pb.classList.add('active');
+      pwrMinInput.value = pb.dataset.pmin;
+      if (pwrClockInput) pwrClockInput.value = '';
+    });
+  });
+
+  pwrClockClearBtn?.addEventListener('click', () => {
+    if (pwrClockInput) pwrClockInput.value = '';
+  });
+
+  function cancelPowerTimer(silent = false) {
+    clearInterval(pwrTimer);
+    pwrTimer = null;
+    pwrRemainSec = 0;
+    pwrStatusLbl.textContent = 'Belum ada timer aktif';
+    pwrCountdown.textContent = '00:00:00';
+    pwrStartBtn.disabled = false;
+    pwrCancelBtn.disabled = true;
+    if (!silent) showToast('Timer daya dibatalkan');
+  }
+
+  pwrStartBtn.addEventListener('click', () => {
+    pwrTargetAction = pwrActionSelect.value;
+    const actionTxt = pwrActionSelect.options[pwrActionSelect.selectedIndex].text;
+    let labelSuffix = '';
+
+    if (pwrClockInput && pwrClockInput.value) {
+      const [hh, mm] = pwrClockInput.value.split(':').map(Number);
+      const now = new Date();
+      const target = new Date(now);
+      target.setHours(hh, mm, 0, 0);
+      if (target <= now) target.setDate(target.getDate() + 1);
+      pwrRemainSec = Math.max(1, Math.round((target - now) / 1000));
+      const isTomorrow = target.getDate() !== now.getDate();
+      labelSuffix = `jam ${pwrClockInput.value}${isTomorrow ? ' (besok)' : ''}`;
+    } else {
+      const mins = Math.max(1, Math.min(720, Number(pwrMinInput.value) || 30));
+      pwrRemainSec = mins * 60;
+      labelSuffix = `${mins} menit`;
+    }
+
+    pwrStatusLbl.textContent = `Jadwal: ${actionTxt} (${labelSuffix})`;
+    pwrCountdown.textContent = fmtCd(pwrRemainSec);
+    pwrStartBtn.disabled = true;
+    pwrCancelBtn.disabled = false;
+    clearInterval(pwrTimer);
+    pwrTimer = setInterval(async () => {
+      pwrRemainSec--;
+      pwrCountdown.textContent = fmtCd(pwrRemainSec);
+      if (pwrRemainSec <= 0) {
+        clearInterval(pwrTimer);
+        pwrTimer = null;
+        pwrStartBtn.disabled = false;
+        pwrCancelBtn.disabled = true;
+        await window.deskorb.utilPowerAction(pwrTargetAction);
+      }
+    }, 1000);
+    showToast(`⚡ Timer aktif: ${labelSuffix}!`);
+  });
+  pwrCancelBtn.addEventListener('click', () => cancelPowerTimer(false));
+
+  // 2. System Info & Quick Tools
+  const infoGrid = document.getElementById('utilInfoGrid');
+  const fmtUp = (sec) => {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    return `${h}j ${m}m`;
+  };
+  refreshUtilSysInfo = async () => {
+    try {
+      const i = await window.deskorb.utilSysInfo();
+      infoGrid.innerHTML = `
+        <div class="util-info-row"><span>Hostname</span><strong>${i.hostname}</strong></div>
+        <div class="util-info-row"><span>OS</span><strong>${i.platform}</strong></div>
+        <div class="util-info-row"><span>CPU</span><strong title="${i.cpuModel}">${i.cpuIsPhysical ? `${i.cpuCores} core` : `${i.cpuThreads} thread`} • ${i.cpuModel.slice(0, 26)}</strong></div>
+        <div class="util-info-row"><span>RAM</span><strong>${i.ramUsedGb} / ${i.ramTotalGb} GB</strong></div>
+        <div class="util-info-row"><span>Uptime</span><strong>${fmtUp(i.uptimeSec)}</strong></div>
+        <div class="util-info-row"><span>IP Lokal</span><strong>${i.localIp}</strong></div>
+      `;
+    } catch {}
+  };
+  document.getElementById('utilRefreshInfoBtn')?.addEventListener('click', () => {
+    refreshUtilSysInfo();
+    showToast('↻ Info sistem diperbarui');
+  });
+  utilStudioWidget.querySelectorAll('[data-utool]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const res = await window.deskorb.utilQuickTool(btn.dataset.utool);
+      showToast(res?.msg || 'Selesai', res?.ok ? '' : 'err');
+    });
+  });
+})();
+
+// ========================
+// VIDEO SPLIT / CUT STUDIO (with Audio Fade In / Fade Out via ffmpeg)
+// ========================
+const videoCutWidget = document.getElementById('videoCutWidget');
+const videoCutHead = document.getElementById('videoCutHead');
+if (videoCutWidget && videoCutHead) makeDraggable(videoCutWidget, videoCutHead);
+
+function openVideoCut() {
+  if (!videoCutWidget) return;
+  videoCutWidget.classList.add('open');
+  clampWidgetToViewport(videoCutWidget);
+}
+
+(function initVideoCutStudio() {
+  if (!videoCutWidget) return;
+  const closeBtn = document.getElementById('vcCloseBtn');
+  const pickBtn = document.getElementById('vcPickBtn');
+  const destBtn = document.getElementById('vcDestBtn');
+  const fileLabel = document.getElementById('vcFileLabel');
+  const previewWrap = document.getElementById('vcPreviewWrap');
+  const previewVideo = document.getElementById('vcPreviewVideo');
+  const timelineWrap = document.getElementById('vcTimelineWrap');
+  const rangeHi = document.getElementById('vcRangeHi');
+  const playhead = document.getElementById('vcPlayhead');
+  const startRange = document.getElementById('vcStartRange');
+  const endRange = document.getElementById('vcEndRange');
+  const setStartBtn = document.getElementById('vcSetStartBtn');
+  const setEndBtn = document.getElementById('vcSetEndBtn');
+  const previewClipBtn = document.getElementById('vcPreviewClipBtn');
+  const clipDurLabel = document.getElementById('vcClipDurLabel');
+  const startInput = document.getElementById('vcStartInput');
+  const endInput = document.getElementById('vcEndInput');
+  const fadeInSlider = document.getElementById('vcFadeInSlider');
+  const fadeInVal = document.getElementById('vcFadeInVal');
+  const fadeOutSlider = document.getElementById('vcFadeOutSlider');
+  const fadeOutVal = document.getElementById('vcFadeOutVal');
+  const preciseChk = document.getElementById('vcPreciseChk');
+  const runBtn = document.getElementById('vcRunBtn');
+  const resultMsg = document.getElementById('vcResultMsg');
+
+  let vcPath = null;
+  let vcDest = null;
+  let vcDur = 0;
+  let previewingClip = false;
+
+  function fmtTimeHms(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const r = s % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function parseTimeStr(s) {
+    const parts = String(s || '').trim().split(':').map(Number);
+    if (parts.some((n) => !Number.isFinite(n) || n < 0)) return NaN;
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    if (parts.length === 1) return parts[0];
+    return NaN;
+  }
+
+  function syncTimelineUi() {
+    if (!vcDur) return;
+    let s = Math.max(0, Math.min(vcDur, Number(startRange.value) || 0));
+    let e = Math.max(0, Math.min(vcDur, Number(endRange.value) || vcDur));
+    if (e < s + 0.5) e = Math.min(vcDur, s + 0.5);
+    const leftPct = (s / vcDur) * 100;
+    const widthPct = Math.max(0.5, ((e - s) / vcDur) * 100);
+    rangeHi.style.left = `${leftPct}%`;
+    rangeHi.style.width = `${widthPct}%`;
+    clipDurLabel.textContent = `Durasi: ${fmtTimeHms(e - s)}`;
+  }
+
+  startRange?.addEventListener('input', () => {
+    const s = Number(startRange.value);
+    if (s >= Number(endRange.value) - 0.5) startRange.value = String(Math.max(0, Number(endRange.value) - 0.5));
+    startInput.value = fmtTimeHms(startRange.value);
+    if (previewVideo.src) previewVideo.currentTime = Number(startRange.value);
+    syncTimelineUi();
+  });
+
+  endRange?.addEventListener('input', () => {
+    const e = Number(endRange.value);
+    if (e <= Number(startRange.value) + 0.5) endRange.value = String(Math.min(vcDur, Number(startRange.value) + 0.5));
+    endInput.value = fmtTimeHms(endRange.value);
+    if (previewVideo.src) previewVideo.currentTime = Number(endRange.value);
+    syncTimelineUi();
+  });
+
+  startInput.addEventListener('change', () => {
+    const s = parseTimeStr(startInput.value);
+    if (Number.isFinite(s) && vcDur > 0) {
+      startRange.value = String(Math.max(0, Math.min(vcDur - 0.5, s)));
+      previewVideo.currentTime = Number(startRange.value);
+      syncTimelineUi();
+    }
+  });
+  endInput.addEventListener('change', () => {
+    const e = parseTimeStr(endInput.value);
+    if (Number.isFinite(e) && vcDur > 0) {
+      endRange.value = String(Math.max(0.5, Math.min(vcDur, e)));
+      previewVideo.currentTime = Number(endRange.value);
+      syncTimelineUi();
+    }
+  });
+
+  setStartBtn?.addEventListener('click', () => {
+    if (!vcDur) return;
+    const t = Math.min(vcDur - 0.5, previewVideo.currentTime);
+    startRange.value = String(t);
+    startInput.value = fmtTimeHms(t);
+    if (Number(endRange.value) <= t) {
+      endRange.value = String(vcDur);
+      endInput.value = fmtTimeHms(vcDur);
+    }
+    syncTimelineUi();
+  });
+
+  setEndBtn?.addEventListener('click', () => {
+    if (!vcDur) return;
+    const t = Math.max(0.5, previewVideo.currentTime);
+    endRange.value = String(t);
+    endInput.value = fmtTimeHms(t);
+    if (Number(startRange.value) >= t) {
+      startRange.value = '0';
+      startInput.value = '00:00:00';
+    }
+    syncTimelineUi();
+  });
+
+  previewVideo?.addEventListener('loadedmetadata', () => {
+    vcDur = Number(previewVideo.duration) || 0;
+    startRange.max = String(vcDur);
+    endRange.max = String(vcDur);
+    startRange.value = '0';
+    endRange.value = String(vcDur);
+    startInput.value = '00:00:00';
+    endInput.value = fmtTimeHms(vcDur);
+    previewWrap.classList.add('show');
+    timelineWrap.classList.add('show');
+    syncTimelineUi();
+  });
+
+  previewVideo?.addEventListener('click', () => {
+    previewingClip = false;
+    previewVideo.volume = 1;
+    if (previewVideo.paused) previewVideo.play().catch(() => {});
+    else previewVideo.pause();
+  });
+
+  previewVideo?.addEventListener('timeupdate', () => {
+    if (!vcDur) return;
+    playhead.style.left = `${(previewVideo.currentTime / vcDur) * 100}%`;
+    if (previewingClip) {
+      const s = Number(startRange.value) || 0;
+      const e = Number(endRange.value) || vcDur;
+      const elapsed = previewVideo.currentTime - s;
+      const remain = e - previewVideo.currentTime;
+      const fIn = Number(fadeInSlider.value) || 0;
+      const fOut = Number(fadeOutSlider.value) || 0;
+      let vol = 1;
+      if (fIn > 0 && elapsed < fIn) vol = Math.min(vol, Math.max(0, elapsed / fIn));
+      if (fOut > 0 && remain < fOut) vol = Math.min(vol, Math.max(0, remain / fOut));
+      previewVideo.volume = Math.max(0, Math.min(1, vol));
+      if (previewVideo.currentTime >= e) {
+        previewVideo.pause();
+        previewingClip = false;
+        previewVideo.volume = 1;
+        previewClipBtn.textContent = '▶ Preview Clip';
+      }
+    }
+  });
+
+  previewClipBtn?.addEventListener('click', () => {
+    if (!vcDur) return;
+    if (previewingClip && !previewVideo.paused) {
+      previewVideo.pause();
+      previewingClip = false;
+      previewVideo.volume = 1;
+      previewClipBtn.textContent = '▶ Preview Clip';
+      return;
+    }
+    const s = Number(startRange.value) || 0;
+    previewVideo.currentTime = s;
+    previewingClip = true;
+    previewClipBtn.textContent = '⏹ Stop';
+    previewVideo.play().catch(() => { previewingClip = false; });
+  });
+
+  closeBtn?.addEventListener('click', () => {
+    previewVideo.pause();
+    previewingClip = false;
+    videoCutWidget.classList.remove('open');
+  });
+  fadeInSlider.addEventListener('input', () => { fadeInVal.textContent = `${fadeInSlider.value}s`; });
+  fadeOutSlider.addEventListener('input', () => { fadeOutVal.textContent = `${fadeOutSlider.value}s`; });
+
+  pickBtn.addEventListener('click', async () => {
+    const items = await window.deskorb.pickMovieFiles();
+    if (!items || !items[0]) return;
+    vcPath = items[0].path;
+    fileLabel.textContent = `🎬 ${items[0].name}`;
+    fileLabel.title = vcPath;
+    previewVideo.src = toFileUrl(vcPath);
+    runBtn.disabled = false;
+    resultMsg.style.display = 'none';
+  });
+
+  destBtn.addEventListener('click', async () => {
+    const d = await window.deskorb.pickFolder();
+    if (d) { vcDest = d; destBtn.textContent = `📂 ${getBaseName(d)}`; }
+  });
+
+  runBtn.addEventListener('click', async () => {
+    if (!vcPath) return;
+    const startSec = parseTimeStr(startInput.value);
+    const endSec = parseTimeStr(endInput.value);
+    if (!Number.isFinite(startSec) || !Number.isFinite(endSec) || endSec <= startSec) {
+      showToast('Format waktu tidak valid atau Selesai ≤ Mulai', 'err');
+      return;
+    }
+    runBtn.disabled = true;
+    runBtn.textContent = '⏳ Memotong video...';
+    resultMsg.style.display = 'none';
+    try {
+      const res = await window.deskorb.cutVideo({
+        inputPath: vcPath,
+        startSec,
+        endSec,
+        fadeInSec: Number(fadeInSlider.value) || 0,
+        fadeOutSec: Number(fadeOutSlider.value) || 0,
+        precise: preciseChk.checked,
+        outputDir: vcDest
+      });
+      resultMsg.textContent = `✓ Tersimpan: ${getBaseName(res.outPath)}`;
+      resultMsg.style.display = 'block';
+      showToast('✂ Video berhasil dipotong!');
+      window.deskorb.showInFolder(res.outPath);
+    } catch (err) {
+      showToast(`Gagal potong: ${err.message}`, 'err');
+    } finally {
+      runBtn.disabled = false;
+      runBtn.textContent = '✂ Potong Video';
+    }
+  });
+})();
+
+// Version Badge & GitHub Release Update Checker
+(function initVersionAndUpdate() {
+  const badge = document.getElementById('appVersionBadge');
+  const btn = document.getElementById('checkUpdateBtn');
+  if (!badge || !btn) return;
+
+  window.deskorb.getAppVersion().then((v) => {
+    if (v) badge.textContent = `v${v}`;
+  }).catch(() => {});
+
+  let latestUrl = null;
+  btn.addEventListener('click', async () => {
+    if (latestUrl) {
+      window.deskorb.openUrlInBrowser(latestUrl, '');
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = '⏳ Checking...';
+    try {
+      const res = await window.deskorb.checkUpdate();
+      if (!res?.ok) {
+        showToast(`Gagal cek update: ${res?.error || 'Offline'}`, 'err');
+        btn.textContent = '↻ Check Update';
+      } else if (res.hasUpdate) {
+        latestUrl = res.url;
+        btn.classList.add('has-update');
+        btn.textContent = `⬇ Update v${res.latest}`;
+        showToast(`🎉 Update tersedia: DeskOrb v${res.latest}! Klik tombol untuk download`);
+      } else {
+        btn.textContent = '✓ Up to date';
+        showToast(`✓ DeskOrb v${res.current} sudah versi terbaru!`);
+        setTimeout(() => { if (!latestUrl) btn.textContent = '↻ Check Update'; }, 3500);
+      }
+    } catch {
+      btn.textContent = '↻ Check Update';
+    } finally {
+      btn.disabled = false;
+    }
+  });
 })();
 
 // Init

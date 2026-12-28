@@ -196,6 +196,41 @@
 
     .corner-controls:hover { opacity: 1; }
 
+    .corner-ver-row {
+      position: fixed;
+      top: 52px;
+      right: 22px;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      color: var(--text-3);
+      opacity: 0.72;
+      transition: opacity 0.2s ease;
+    }
+    .corner-ver-row:hover { opacity: 1; }
+    .ver-update-btn {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-2);
+      font-size: 9.5px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .ver-update-btn:hover {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #fff;
+    }
+    .ver-update-btn.has-update {
+      background: rgba(16, 185, 129, 0.26);
+      border-color: rgba(52, 211, 153, 0.65);
+      color: #a7f3d0;
+    }
+
     .ghost-btn {
       width: 30px;
       height: 30px;
@@ -1779,6 +1814,91 @@
     .di-ytm { background: linear-gradient(135deg, rgba(239, 68, 68, 0.52), rgba(244, 63, 94, 0.28)); }
     .di-movie { background: linear-gradient(135deg, rgba(59, 130, 246, 0.62), rgba(139, 92, 246, 0.42)); }
 
+    /* Video Split / Cut Studio */
+    #videoCutWidget {
+      left: 50%;
+      top: 40px;
+      margin-left: calc(min(540px, calc(100vw - 44px)) / -2);
+      width: min(540px, calc(100vw - 44px));
+      max-height: calc(100vh - 110px);
+      z-index: 33;
+      background: rgba(10, 14, 26, 0.96);
+      border: 1px solid rgba(244, 63, 94, 0.34);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #videoCutWidget.open { display: flex; }
+    .vc-preview-wrap {
+      display: none;
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 220px;
+      background: #000;
+      border-radius: 11px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .vc-preview-wrap.show { display: block; }
+    #vcPreviewVideo { width: 100%; height: 100%; object-fit: contain; cursor: pointer; }
+    .vc-timeline-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .vc-timeline-wrap.show { display: flex; }
+    .vc-track {
+      position: relative;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      overflow: visible;
+    }
+    .vc-range-hi {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: linear-gradient(90deg, rgba(244, 63, 94, 0.42), rgba(139, 92, 246, 0.42));
+      border-left: 3px solid #fb7185;
+      border-right: 3px solid #a78bfa;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+    .vc-playhead {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      background: #38bdf8;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.9);
+      pointer-events: none;
+    }
+    .vc-dual-range {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      pointer-events: none;
+    }
+    .vc-dual-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      pointer-events: auto;
+      width: 14px;
+      height: 30px;
+      border-radius: 5px;
+      background: #fff;
+      border: 2px solid #f43f5e;
+      cursor: ew-resize;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+    }
+    #vcEndRange::-webkit-slider-thumb { border-color: #a78bfa; }
+
     /* Offline Movie / Video Player Widget */
     #movieWidget {
       left: 50%;
@@ -1896,12 +2016,353 @@
     .di-dl { background: linear-gradient(135deg, rgba(16, 185, 129, 0.48), rgba(56, 189, 248, 0.28)); }
     .di-game { background: linear-gradient(135deg, rgba(168, 85, 247, 0.56), rgba(34, 197, 94, 0.34)); }
     .di-office { background: linear-gradient(135deg, rgba(234, 88, 12, 0.72), rgba(219, 39, 119, 0.45)); }
+    .di-bgrm { background: linear-gradient(135deg, rgba(236, 72, 153, 0.65), rgba(56, 189, 248, 0.48)); }
+    .di-hub-media { background: linear-gradient(135deg, rgba(239, 68, 68, 0.68), rgba(168, 85, 247, 0.48)); }
+    .di-hub-graphics { background: linear-gradient(135deg, rgba(236, 72, 153, 0.68), rgba(56, 189, 248, 0.52)); }
+    .di-hub-tools { background: linear-gradient(135deg, rgba(245, 158, 11, 0.65), rgba(16, 185, 129, 0.45)); }
+    .di-hub-utility { background: linear-gradient(135deg, rgba(99, 102, 241, 0.65), rgba(56, 189, 248, 0.48)); }
+    .di-hub-pinned { background: linear-gradient(135deg, rgba(20, 184, 166, 0.68), rgba(59, 130, 246, 0.48)); }
+
+    /* Compact Dock: keep individual app buttons hidden as hidden click relays (all accessible via Radial Hubs!) */
+    .dock-relay-hidden { display: none !important; }
+
+    /* Reusable Dynamic Radial Category Hub */
+    #catHubWrap {
+      right: 22px;
+      bottom: 162px;
+      width: 390px;
+      height: 390px;
+      z-index: 48;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      position: fixed;
+      cursor: grab;
+    }
+    #catHubWrap:active { cursor: grabbing; }
+    #catHubCenterLabel {
+      font-size: 11px;
+      font-weight: 700;
+      color: #f8fafc;
+      text-align: center;
+      line-height: 1.25;
+      pointer-events: none;
+      max-width: 82px;
+    }
+    #catHubNodes {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #catHubNodes .office-node { pointer-events: auto; }
+    #catHubNodes .office-node.sat { width: 84px; height: 84px; font-size: 28px; }
+    #catHubNodes .office-node img {
+      width: 78%;
+      height: 78%;
+      object-fit: contain;
+      border-radius: 10px;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.42));
+    }
+
+    /* Graphics Studio (Compress / Resize / QR Code) */
+    #gfxStudioWidget {
+      left: 50%;
+      top: 56px;
+      margin-left: calc(min(460px, calc(100vw - 44px)) / -2);
+      width: min(460px, calc(100vw - 44px));
+      max-height: calc(100vh - 130px);
+      z-index: 33;
+      background: rgba(10, 14, 26, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #gfxStudioWidget.open { display: flex; }
+    .gfx-presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .gfx-preset-btn {
+      padding: 6px 6px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 10.5px;
+      color: var(--text-2);
+      text-align: center;
+      transition: all 0.14s ease;
+    }
+    .gfx-preset-btn:hover, .gfx-preset-btn.active {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #fff;
+    }
+    .gfx-result-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 140px;
+      overflow-y: auto;
+      font-size: 11px;
+    }
+    .gfx-res-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.24);
+      color: #a7f3d0;
+    }
+    .qr-preview-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px dashed rgba(255, 255, 255, 0.18);
+      min-height: 196px;
+    }
+    .qr-preview-box img {
+      width: 170px;
+      height: 170px;
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    /* Utility Studio (Power Timer & System Info) */
+    #utilStudioWidget {
+      left: 50%;
+      top: 64px;
+      margin-left: calc(min(420px, calc(100vw - 44px)) / -2);
+      width: min(420px, calc(100vw - 44px));
+      z-index: 33;
+      background: rgba(10, 14, 26, 0.96);
+      border: 1px solid rgba(99, 102, 241, 0.34);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #utilStudioWidget.open { display: flex; }
+    .util-cd-box {
+      padding: 16px;
+      border-radius: 14px;
+      text-align: center;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(239, 68, 68, 0.1));
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .util-cd-val {
+      font-size: 32px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+    }
+    .util-info-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11.5px;
+    }
+    .util-info-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .util-info-row span:first-child { color: var(--text-3); flex-shrink: 0; }
+    .util-info-row strong { color: #f8fafc; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .util-tools-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    /* Offline AI Background Remover Studio */
+    #bgRmWidget {
+      left: 50%;
+      top: 48px;
+      margin-left: calc(min(560px, calc(100vw - 44px)) / -2);
+      width: min(560px, calc(100vw - 44px));
+      max-height: calc(100vh - 118px);
+      z-index: 33;
+      background: rgba(10, 14, 26, 0.96);
+      border: 1px solid rgba(236, 72, 153, 0.32);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #bgRmWidget.open { display: flex; }
+    .bgrm-body {
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+    .bgrm-stage {
+      position: relative;
+      width: 100%;
+      height: 290px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      background:
+        linear-gradient(45deg, rgba(255,255,255,0.08) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.08) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.08) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.08) 75%),
+        #0f172a;
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .bgrm-stage.drag-over {
+      border-color: #ec4899;
+      box-shadow: inset 0 0 28px rgba(236, 72, 153, 0.28);
+    }
+    .bgrm-empty {
+      text-align: center;
+      color: var(--text-3);
+      font-size: 12px;
+      padding: 20px;
+      pointer-events: none;
+    }
+    .bgrm-preview-layer {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .bgrm-preview-layer img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      user-select: none;
+    }
+    .bgrm-after-wrap {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bgrm-before-wrap {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      clip-path: inset(0 50% 0 0);
+    }
+    .bgrm-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      background: #fff;
+      box-shadow: 0 0 12px rgba(236, 72, 153, 0.9);
+      pointer-events: none;
+    }
+    .bgrm-divider::after {
+      content: '⇆';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ec4899, #38bdf8);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    }
+    .bgrm-split-input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: ew-resize;
+      z-index: 4;
+    }
+    .bgrm-swatches {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .bgrm-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .bgrm-swatch:hover { transform: scale(1.12); }
+    .bgrm-swatch.active { border-color: #38bdf8; transform: scale(1.14); box-shadow: 0 0 10px rgba(56, 189, 248, 0.65); }
+    .bgrm-swatch.checker {
+      background:
+        linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+        linear-gradient(-45deg, transparent 75%, #cbd5e1 75%),
+        #fff;
+      background-size: 8px 8px;
+      background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+    }
+    .bgrm-prog-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(236, 72, 153, 0.08);
+      border: 1px solid rgba(236, 72, 153, 0.28);
+      font-size: 11px;
+      color: #fbcfe8;
+    }
+    .bgrm-prog-wrap.show { display: flex; }
+    .bgrm-prog-bar {
+      width: 100%;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .bgrm-prog-bar > span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ec4899, #8b5cf6, #38bdf8);
+      transition: width 0.2s ease;
+    }
 
     /* Circular Microsoft Office Hub Radial Widget */
     .office-orb-wrap {
       position: fixed;
       right: 22px;
-      bottom: 88px;
+      bottom: 162px;
       width: 390px;
       height: 390px;
       z-index: 48;
@@ -2837,6 +3298,10 @@
     <button class="ghost-btn" id="hideBtn" title="Sembunyikan ke Tray">✕</button>
     <button class="ghost-btn danger" id="quitBtn" title="Keluar">⏻</button>
   </div>
+  <div class="corner-ver-row">
+    <span id="appVersionBadge">v1.3.0</span>
+    <button class="ver-update-btn" id="checkUpdateBtn" title="Cek pembaruan dari GitHub">↻ Check Update</button>
+  </div>
 
   <!-- Open-Canvas Desktop OS -->
   <main class="desktop-os">
@@ -2958,7 +3423,7 @@
     </div>
   </div>
 
-  <!-- Iconic Floating Glass Dock -->
+  <!-- Iconic Compact Floating Dock (Grouped into Radial Hubs!) -->
   <nav class="dock-wrap">
     <div class="dock">
       <button class="dock-item active" id="dockDesktop">
@@ -2966,54 +3431,14 @@
         <span class="dock-icon">🏠</span>
         <span class="dock-dot"></span>
       </button>
-      <button class="dock-item" id="dockImages">
-        <span class="dock-tip" data-i18n="tip_images">Image Converter (Drop ke sini!)</span>
-        <span class="dock-icon di-img">🖼</span>
+      <button class="dock-item" id="dockHubMedia" data-hub="media">
+        <span class="dock-tip">Media Player</span>
+        <span class="dock-icon di-hub-media"><img src="../../assets/media/media.png" alt="Media" style="width:32px;height:32px;" /></span>
         <span class="dock-dot"></span>
       </button>
-      <button class="dock-item" id="dockDocs">
-        <span class="dock-tip" data-i18n="tip_docs">Document Converter (Drop ke sini!)</span>
-        <span class="dock-icon di-doc">📄</span>
-        <span class="dock-dot"></span>
-      </button>
-      <button class="dock-item" id="dockNotes">
-        <span class="dock-tip" data-i18n="tip_notes">Quick Notes & To-Do</span>
-        <span class="dock-icon di-notes">📝</span>
-        <span class="dock-dot"></span>
-      </button>
-      <button class="dock-item" id="dockSound">
-        <span class="dock-tip" data-i18n="tip_sound">Ambient Sound</span>
-        <span class="dock-icon di-sound">🎧</span>
-        <span class="dock-dot"></span>
-      </button>
-      <button class="dock-item" id="dockTimer">
-        <span class="dock-tip" data-i18n="tip_timer">Focus Timer (Pomodoro)</span>
-        <span class="dock-icon di-timer">⏱</span>
-        <span class="dock-dot"></span>
-      </button>
-      <button class="dock-item" id="dockYtm">
-        <span class="dock-tip" data-i18n="tip_ytm">YouTube Music</span>
-        <span class="dock-icon di-ytm">🎶</span>
-        <span class="dock-dot"></span>
-      </button>
-      <button class="dock-item" id="dockMovie">
-        <span class="dock-tip" data-i18n="tip_movie">Movie Player (Offline)</span>
-        <span class="dock-icon di-movie">🎬</span>
-        <span class="dock-dot"></span>
-      </button>
-      <button class="dock-item" id="dockYt">
-        <span class="dock-tip" data-i18n="tip_yt">YouTube</span>
-        <span class="dock-icon di-yt">▶</span>
-        <span class="dock-dot"></span>
-      </button>
-      <button class="dock-item" id="dockDl">
-        <span class="dock-tip" data-i18n="tip_dl">YouTube Downloader</span>
-        <span class="dock-icon di-dl">⬇</span>
-        <span class="dock-dot"></span>
-      </button>
-      <button class="dock-item" id="dockGame">
-        <span class="dock-tip" data-i18n="tip_game">Neon Snake Game</span>
-        <span class="dock-icon di-game">🎮</span>
+      <button class="dock-item" id="dockHubGraphics" data-hub="graphics">
+        <span class="dock-tip">Graphics</span>
+        <span class="dock-icon di-hub-graphics">🎨</span>
         <span class="dock-dot"></span>
       </button>
       <button class="dock-item" id="dockOffice">
@@ -3021,36 +3446,62 @@
         <span class="dock-icon di-office"><img src="../../assets/office/office.png" alt="Office" style="width:32px;height:32px;" /></span>
         <span class="dock-dot"></span>
       </button>
+      <button class="dock-item" id="dockHubGame" data-hub="game">
+        <span class="dock-tip">Mini Game</span>
+        <span class="dock-icon di-game">🎮</span>
+        <span class="dock-dot"></span>
+      </button>
+      <button class="dock-item" id="dockHubTools" data-hub="tools">
+        <span class="dock-tip">Tools</span>
+        <span class="dock-icon di-hub-tools">🧰</span>
+        <span class="dock-dot"></span>
+      </button>
+      <button class="dock-item" id="dockHubUtility" data-hub="utility">
+        <span class="dock-tip">Utility</span>
+        <span class="dock-icon di-hub-utility">⚙</span>
+        <span class="dock-dot"></span>
+      </button>
+      <button class="dock-item" id="dockHubPinned" data-hub="pinned">
+        <span class="dock-tip">Pinned Apps</span>
+        <span class="dock-icon di-hub-pinned">📌</span>
+        <span class="dock-dot"></span>
+      </button>
+
+      <!-- Hidden relay buttons preserving all existing JS bindings cleanly -->
+      <button class="dock-item dock-relay-hidden" id="dockImages"><span class="dock-tip"></span><span class="dock-icon"></span><span class="dock-dot"></span></button>
+      <button class="dock-item dock-relay-hidden" id="dockBgRm"><span class="dock-tip"></span><span class="dock-icon"></span><span class="dock-dot"></span></button>
+      <button class="dock-item dock-relay-hidden" id="dockDocs"><span class="dock-tip"></span><span class="dock-icon"></span><span class="dock-dot"></span></button>
+      <button class="dock-item dock-relay-hidden" id="dockNotes"><span class="dock-tip"></span><span class="dock-icon"></span><span class="dock-dot"></span></button>
+      <button class="dock-item dock-relay-hidden" id="dockSound"><span class="dock-tip"></span><span class="dock-icon"></span><span class="dock-dot"></span></button>
+      <button class="dock-item dock-relay-hidden" id="dockTimer"><span class="dock-tip"></span><span class="dock-icon"></span><span class="dock-dot"></span></button>
+      <button class="dock-item dock-relay-hidden" id="dockYtm"><span class="dock-tip"></span><span class="dock-icon"></span><span class="dock-dot"></span></button>
+      <button class="dock-item dock-relay-hidden" id="dockMovie"><span class="dock-tip"></span><span class="dock-icon"></span><span class="dock-dot"></span></button>
+      <button class="dock-item dock-relay-hidden" id="dockYt"><span class="dock-tip"></span><span class="dock-icon"></span><span class="dock-dot"></span></button>
+      <button class="dock-item dock-relay-hidden" id="dockDl"><span class="dock-tip"></span><span class="dock-icon"></span><span class="dock-dot"></span></button>
+      <button class="dock-item dock-relay-hidden" id="dockGame"><span class="dock-tip"></span><span class="dock-icon"></span><span class="dock-dot"></span></button>
       <span class="dock-sep dock-pin-sep" id="dockPinSep"></span>
-      <div class="dock-pins" id="dockPins"></div>
-      <span class="dock-sep"></span>
-      <button class="dock-item" id="dockSort">
-        <span class="dock-tip" data-i18n="tip_sort">Auto-Sort Desktop</span>
-        <span class="dock-icon di-sort">✨</span>
-        <span class="dock-dot"></span>
-      </button>
-      <button class="dock-item" id="dockFolder">
-        <span class="dock-tip" data-i18n="tip_folder">Buka di Explorer</span>
-        <span class="dock-icon">📁</span>
-        <span class="dock-dot"></span>
-      </button>
-      <button class="dock-item" id="dockRefresh">
-        <span class="dock-tip" data-i18n="tip_refresh">Segarkan</span>
-        <span class="dock-icon">↻</span>
-        <span class="dock-dot"></span>
-      </button>
-      <button class="dock-item" id="dockSettings">
-        <span class="dock-tip" data-i18n="tip_settings">Pengaturan</span>
-        <span class="dock-icon">⚙</span>
-        <span class="dock-dot"></span>
-      </button>
-      <button class="dock-item" id="dockAddApp">
-        <span class="dock-tip" data-i18n="tip_add_app">Tambah App ke Dock</span>
-        <span class="dock-icon" style="background:rgba(255,255,255,0.1);border:1px dashed rgba(255,255,255,0.38);font-size:22px;font-weight:400;">＋</span>
-        <span class="dock-dot"></span>
-      </button>
+      <div class="dock-pins dock-relay-hidden" id="dockPins"></div>
+      <button class="dock-item dock-relay-hidden" id="dockSort"><span class="dock-tip"></span><span class="dock-icon"></span><span class="dock-dot"></span></button>
+      <button class="dock-item dock-relay-hidden" id="dockFolder"><span class="dock-tip"></span><span class="dock-icon"></span><span class="dock-dot"></span></button>
+      <button class="dock-item dock-relay-hidden" id="dockRefresh"><span class="dock-tip"></span><span class="dock-icon"></span><span class="dock-dot"></span></button>
+      <button class="dock-item dock-relay-hidden" id="dockSettings"><span class="dock-tip"></span><span class="dock-icon"></span><span class="dock-dot"></span></button>
+      <button class="dock-item dock-relay-hidden" id="dockAddApp"><span class="dock-tip"></span><span class="dock-icon"></span><span class="dock-dot"></span></button>
     </div>
   </nav>
+
+  <!-- Reusable Dynamic Radial Category Hub (Media, Graphics, Mini Game, Tools, Utility, Pinned) -->
+  <div class="office-orb-wrap" id="catHubWrap">
+    <div class="office-orb-ring"></div>
+    <div class="office-comet-ring"></div>
+    <div class="office-spin-ring"></div>
+    <div class="office-halo"></div>
+    <button class="office-close-btn" id="catHubCloseBtn" title="Tutup">✕</button>
+    <div class="office-node center" id="catHubCenter" style="--ox:50%;--oy:50%;--odelay:0ms;pointer-events:none;">
+      <span id="catHubCenterIcon" style="font-size:32px;line-height:1;">🧰</span>
+      <span id="catHubCenterLabel">Hub</span>
+    </div>
+    <div id="catHubNodes"></div>
+  </div>
 
   <div class="toast" id="toast"></div>
   <div class="dock-float-tip" id="dockFloatTip"></div>
@@ -3140,6 +3591,270 @@
     </div>
 
     <div class="mp-track-list" id="mpTrackList"></div>
+  </div>
+
+  <!-- Utility Studio Widget (Power Timer & System Info) -->
+  <div class="mini-widget" id="utilStudioWidget">
+    <div class="notes-head" id="utilStudioHead">
+      <span class="notes-title">⚡ Utility Studio</span>
+      <button class="ghost-btn" id="utilCloseBtn" style="width:22px;height:22px;font-size:10px;" title="Tutup">✕</button>
+    </div>
+    <div class="notes-tabs">
+      <button class="notes-tab active" data-utiltab="power">⚡ Power Timer</button>
+      <button class="notes-tab" data-utiltab="sysinfo">🧹 System Info</button>
+    </div>
+    <div class="notes-body" style="gap:10px;">
+      <div id="utilPanePower" style="display:flex;flex-direction:column;gap:9px;">
+        <div class="util-cd-box">
+          <div style="font-size:11px;color:var(--text-3);margin-bottom:4px;" id="pwrStatusLbl">Belum ada timer aktif</div>
+          <div class="util-cd-val" id="pwrCountdown">00:00:00</div>
+        </div>
+        <div class="dl-row" style="gap:6px;">
+          <select class="setting-select" id="pwrActionSelect" style="flex:1;">
+            <option value="shutdown">⏻ Shutdown PC</option>
+            <option value="restart">🔄 Restart PC</option>
+            <option value="sleep">🌙 Sleep PC</option>
+            <option value="lock">🔒 Lock Screen</option>
+          </select>
+          <input class="modal-input" type="number" id="pwrMinInput" value="30" min="1" max="720" style="width:76px;padding:6px 8px;font-size:12px;" title="Durasi (menit)" />
+        </div>
+        <div class="dl-row" style="gap:6px;align-items:center;">
+          <span style="font-size:11px;color:var(--text-3);white-space:nowrap;">Atau jam:</span>
+          <input class="modal-input" type="time" id="pwrClockInput" style="flex:1;padding:5px 9px;font-size:12px;" title="Jadwalkan di jam & menit tertentu" />
+          <button class="pill-glass" id="pwrClockClearBtn" style="padding:5px 9px;font-size:10.5px;" title="Reset jam">✕</button>
+        </div>
+        <div class="gfx-presets" style="grid-template-columns:repeat(4,1fr);">
+          <button class="gfx-preset-btn" data-pmin="15">15m</button>
+          <button class="gfx-preset-btn active" data-pmin="30">30m</button>
+          <button class="gfx-preset-btn" data-pmin="60">1 jam</button>
+          <button class="gfx-preset-btn" data-pmin="120">2 jam</button>
+        </div>
+        <div class="dl-row" style="gap:7px;">
+          <button class="btn-primary" id="pwrStartBtn" style="flex:1;padding:8px 12px;font-size:12px;">▶ Mulai Timer</button>
+          <button class="pill-glass" id="pwrCancelBtn" style="padding:8px 14px;font-size:12px;color:#fca5a5;" disabled>⏹ Batal</button>
+        </div>
+      </div>
+
+      <div id="utilPaneSysinfo" style="display:none;flex-direction:column;gap:9px;">
+        <div class="util-info-grid" id="utilInfoGrid"></div>
+        <div class="util-tools-grid">
+          <button class="pill-glass" data-utool="flushdns" style="padding:8px 10px;font-size:11.5px;">🔄 Flush DNS</button>
+          <button class="pill-glass" data-utool="taskmgr" style="padding:8px 10px;font-size:11.5px;">📊 Task Manager</button>
+          <button class="pill-glass" data-utool="recycle" style="padding:8px 10px;font-size:11.5px;">🗑 Recycle Bin</button>
+          <button class="pill-glass" data-utool="winsettings" style="padding:8px 10px;font-size:11.5px;">⚙ Win Settings</button>
+        </div>
+        <button class="pill-glass" id="utilRefreshInfoBtn" style="padding:6px 10px;font-size:11px;">↻ Segarkan Info PC</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Graphics Studio Widget (Compress, Resize & Crop, QR Code) -->
+  <div class="mini-widget" id="gfxStudioWidget">
+    <div class="notes-head" id="gfxStudioHead">
+      <span class="notes-title">🎨 Graphics Studio</span>
+      <button class="ghost-btn" id="gfxCloseBtn" style="width:22px;height:22px;font-size:10px;" title="Tutup">✕</button>
+    </div>
+    <div class="notes-tabs">
+      <button class="notes-tab active" data-gfxtab="compress">🗜 Compress</button>
+      <button class="notes-tab" data-gfxtab="resize">📐 Resize & Crop</button>
+      <button class="notes-tab" data-gfxtab="qr">📱 QR Code</button>
+    </div>
+    <div class="notes-body" style="gap:10px;overflow-y:auto;">
+      <!-- Compress Pane -->
+      <div id="gfxPaneCompress" style="display:flex;flex-direction:column;gap:9px;">
+        <div class="dl-row" style="gap:6px;">
+          <button class="pill-glass" id="cmpPickBtn" style="flex:1;padding:7px 10px;font-size:11.5px;">📁 Pilih Gambar (Batch)</button>
+          <button class="pill-glass" id="cmpDestBtn" style="padding:7px 10px;font-size:11px;">📂 Folder asal</button>
+        </div>
+        <div class="wp-row"><span>Kualitas Kompresi</span><span id="cmpQualVal">72%</span></div>
+        <input class="wp-slider" type="range" id="cmpQualSlider" min="10" max="95" value="72" />
+        <div class="dl-row" style="gap:8px;align-items:center;">
+          <span style="font-size:11px;color:var(--text-3);">Format:</span>
+          <select class="setting-select" id="cmpFmtSelect" style="flex:1;">
+            <option value="keep">Tetap (Asli)</option>
+            <option value="jpeg">JPG (MozJPEG)</option>
+            <option value="webp">WEBP (Paling Kecil)</option>
+            <option value="png">PNG</option>
+          </select>
+        </div>
+        <button class="btn-primary" id="cmpRunBtn" style="padding:8px 12px;font-size:12px;" disabled>🗜 Kompres Sekarang</button>
+        <div class="gfx-result-list" id="cmpResults"></div>
+      </div>
+
+      <!-- Resize Pane -->
+      <div id="gfxPaneResize" style="display:none;flex-direction:column;gap:9px;">
+        <div class="dl-row" style="gap:6px;">
+          <button class="pill-glass" id="rszPickBtn" style="flex:1;padding:7px 10px;font-size:11.5px;">📁 Pilih Gambar (Batch)</button>
+          <button class="pill-glass" id="rszDestBtn" style="padding:7px 10px;font-size:11px;">📂 Folder asal</button>
+        </div>
+        <div class="gfx-presets">
+          <button class="gfx-preset-btn" data-rw="1080" data-rh="1920">IG Story<br><small>1080×1920</small></button>
+          <button class="gfx-preset-btn active" data-rw="1080" data-rh="1080">IG Feed<br><small>1080×1080</small></button>
+          <button class="gfx-preset-btn" data-rw="1080" data-rh="1350">IG Portrait<br><small>1080×1350</small></button>
+          <button class="gfx-preset-btn" data-rw="1280" data-rh="720">YT Thumb<br><small>1280×720</small></button>
+          <button class="gfx-preset-btn" data-rw="354" data-rh="472">Pas Foto 3×4<br><small>354×472</small></button>
+          <button class="gfx-preset-btn" data-rw="472" data-rh="709">Pas Foto 4×6<br><small>472×709</small></button>
+        </div>
+        <div class="dl-row" style="gap:6px;align-items:center;">
+          <input class="modal-input" type="number" id="rszW" value="1080" min="16" max="8000" style="width:90px;padding:6px 8px;font-size:12px;" />
+          <span style="font-size:11px;color:var(--text-3);">×</span>
+          <input class="modal-input" type="number" id="rszH" value="1080" min="16" max="8000" style="width:90px;padding:6px 8px;font-size:12px;" />
+          <select class="setting-select" id="rszFit" style="flex:1;font-size:11px;">
+            <option value="cover">Crop (Cover)</option>
+            <option value="contain">Fit (Contain)</option>
+            <option value="inside">Proporsional</option>
+          </select>
+        </div>
+        <button class="btn-primary" id="rszRunBtn" style="padding:8px 12px;font-size:12px;" disabled>📐 Resize Sekarang</button>
+        <div class="gfx-result-list" id="rszResults"></div>
+      </div>
+
+      <!-- QR Code Pane -->
+      <div id="gfxPaneQr" style="display:none;flex-direction:column;gap:9px;">
+        <input class="modal-input" type="text" id="qrTextInput" placeholder="Masukkan URL, teks, atau nomor WA..." style="padding:7px 11px;font-size:12px;" />
+        <div class="dl-row" style="gap:10px;align-items:center;justify-content:space-between;">
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--text-2);">
+            Warna QR: <input type="color" id="qrDarkColor" value="#0f172a" style="width:24px;height:22px;border:none;background:none;cursor:pointer;" />
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--text-2);">
+            Background: <input type="color" id="qrLightColor" value="#ffffff" style="width:24px;height:22px;border:none;background:none;cursor:pointer;" />
+          </label>
+          <select class="setting-select" id="qrSizeSelect" style="width:86px;font-size:11px;">
+            <option value="512">512px</option>
+            <option value="1024" selected>1024px</option>
+            <option value="2048">2048px</option>
+          </select>
+        </div>
+        <div class="qr-preview-box" id="qrPreviewBox">
+          <span style="font-size:11.5px;color:var(--text-3);">Ketik link/teks untuk membuat QR Code</span>
+        </div>
+        <button class="btn-primary" id="qrSaveBtn" style="padding:8px 12px;font-size:12px;background:linear-gradient(135deg,#10b981,#06b6d4);" disabled>💾 Simpan QR PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offline AI Background Remover Studio Widget -->
+  <div class="mini-widget" id="bgRmWidget">
+    <div class="notes-head" id="bgRmHead">
+      <span class="notes-title">🪄 AI Background Remover <span style="font-size:10px;opacity:0.65;font-weight:500;">(Offline)</span></span>
+      <button class="ghost-btn" id="bgRmCloseBtn" style="width:22px;height:22px;font-size:10px;" title="Tutup">✕</button>
+    </div>
+    <div class="bgrm-body">
+      <div class="bgrm-stage" id="bgRmStage" title="Klik atau seret gambar ke sini">
+        <div class="bgrm-empty" id="bgRmEmpty">
+          <div style="font-size:34px;margin-bottom:6px;">🪄</div>
+          <div><b>Seret & lepas gambar</b> di sini atau klik untuk memilih</div>
+          <div style="font-size:10.5px;opacity:0.75;margin-top:3px;">100% Lokal & Privat • Tanpa API Key • Hasil PNG Tajam</div>
+        </div>
+        <div class="bgrm-preview-layer" id="bgRmPreviewLayer">
+          <div class="bgrm-after-wrap" id="bgRmAfterWrap">
+            <img id="bgRmAfterImg" alt="Cutout" />
+          </div>
+          <div class="bgrm-before-wrap" id="bgRmBeforeWrap">
+            <img id="bgRmBeforeImg" alt="Original" />
+          </div>
+          <div class="bgrm-divider" id="bgRmDivider"></div>
+          <input type="range" class="bgrm-split-input" id="bgRmSplit" min="0" max="100" value="50" />
+        </div>
+      </div>
+
+      <div class="bgrm-prog-wrap" id="bgRmProgWrap">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span id="bgRmProgMsg">Memproses AI...</span>
+          <span id="bgRmProgPct" style="font-variant-numeric:tabular-nums;">0%</span>
+        </div>
+        <div class="bgrm-prog-bar"><span id="bgRmProgFill"></span></div>
+      </div>
+
+      <div class="dl-row" style="align-items:center;gap:8px;flex-wrap:wrap;">
+        <button class="pill-glass" id="bgRmPickBtn" style="padding:6px 11px;font-size:11.5px;">📁 Pilih Gambar</button>
+        <select class="setting-select" id="bgRmModelSelect" title="Kualitas model AI" style="font-size:11px;">
+          <option value="medium" selected>🎯 Tajam (Medium)</option>
+          <option value="small">⚡ Cepat (Small)</option>
+        </select>
+        <button class="btn-primary" id="bgRmProcessBtn" style="flex:1;padding:6px 12px;font-size:12px;" disabled>✨ Hapus Background</button>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div class="bgrm-swatches">
+          <span style="font-size:10.5px;color:var(--text-3);margin-right:2px;">BG:</span>
+          <button class="bgrm-swatch checker active" data-bg="transparent" title="Transparan (PNG)"></button>
+          <button class="bgrm-swatch" data-bg="#ffffff" style="background:#ffffff;" title="Putih"></button>
+          <button class="bgrm-swatch" data-bg="#090d16" style="background:#090d16;" title="Hitam"></button>
+          <button class="bgrm-swatch" data-bg="#dc2626" style="background:#dc2626;" title="Merah (Pas Foto)"></button>
+          <button class="bgrm-swatch" data-bg="#2563eb" style="background:#2563eb;" title="Biru (Pas Foto)"></button>
+          <input type="color" id="bgRmColorPicker" value="#10b981" title="Pilih warna custom" style="width:24px;height:24px;border:none;background:none;cursor:pointer;padding:0;" />
+          <button class="pill-glass" id="bgRmBgImgBtn" style="padding:3px 8px;font-size:10.5px;" title="Pilih gambar background custom">🖼 BG</button>
+          <button class="pill-glass" id="bgRmBgImgClearBtn" style="display:none;padding:3px 6px;font-size:10px;color:#fca5a5;" title="Hapus gambar background">✕</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--text-3);">
+          <span>Halus:</span>
+          <input type="range" class="wp-slider" id="bgRmFeather" min="0" max="6" value="0" style="width:72px;" />
+          <span id="bgRmFeatherVal" style="width:22px;font-variant-numeric:tabular-nums;">0px</span>
+        </div>
+      </div>
+
+      <div class="dl-row" style="align-items:center;gap:8px;">
+        <button class="pill-glass" id="bgRmDestBtn" style="padding:6px 10px;font-size:11px;" title="Pilih folder tujuan simpan">📂 Folder asal</button>
+        <button class="btn-primary" id="bgRmSaveBtn" style="flex:1;padding:7px 12px;font-size:12px;background:linear-gradient(135deg,#10b981,#06b6d4);" disabled>💾 Simpan PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Split / Cut Studio Widget (with Audio Fade In/Out) -->
+  <div class="mini-widget" id="videoCutWidget">
+    <div class="notes-head" id="videoCutHead">
+      <span class="notes-title">✂ Cut / Split Video</span>
+      <button class="ghost-btn" id="vcCloseBtn" style="width:22px;height:22px;font-size:10px;" title="Tutup">✕</button>
+    </div>
+    <div class="notes-body" style="gap:9px;overflow-y:auto;">
+      <div class="dl-row" style="gap:6px;">
+        <button class="pill-glass" id="vcPickBtn" style="flex:1;padding:7px 10px;font-size:11.5px;">📁 Pilih Video</button>
+        <button class="pill-glass" id="vcDestBtn" style="padding:7px 10px;font-size:11px;">📂 Folder asal</button>
+      </div>
+      <div style="font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="vcFileLabel">Belum ada video dipilih</div>
+
+      <div class="vc-preview-wrap" id="vcPreviewWrap">
+        <video id="vcPreviewVideo" playsinline></video>
+      </div>
+
+      <div class="vc-timeline-wrap" id="vcTimelineWrap">
+        <div class="vc-track" id="vcTrack">
+          <div class="vc-range-hi" id="vcRangeHi"></div>
+          <div class="vc-playhead" id="vcPlayhead"></div>
+          <input type="range" class="vc-dual-range" id="vcStartRange" min="0" max="100" step="0.1" value="0" />
+          <input type="range" class="vc-dual-range" id="vcEndRange" min="0" max="100" step="0.1" value="30" />
+        </div>
+        <div class="dl-row" style="justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <div style="display:flex;gap:4px;">
+            <button class="pill-glass" id="vcSetStartBtn" style="padding:3px 8px;font-size:10.5px;">⏮ Set Mulai</button>
+            <button class="pill-glass" id="vcSetEndBtn" style="padding:3px 8px;font-size:10.5px;">⏭ Set Selesai</button>
+            <button class="pill-glass active" id="vcPreviewClipBtn" style="padding:3px 9px;font-size:10.5px;">▶ Preview Clip</button>
+          </div>
+          <span style="font-size:10.5px;color:var(--text-2);font-variant-numeric:tabular-nums;" id="vcClipDurLabel">Durasi: 00:00</span>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <span style="font-size:10.5px;color:var(--text-2);">Mulai (HH:MM:SS)</span>
+          <input class="modal-input" type="text" id="vcStartInput" value="00:00:00" placeholder="00:00:00" style="padding:6px 9px;font-size:12px;font-variant-numeric:tabular-nums;" />
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <span style="font-size:10.5px;color:var(--text-2);">Selesai (HH:MM:SS)</span>
+          <input class="modal-input" type="text" id="vcEndInput" value="00:00:30" placeholder="00:00:30" style="padding:6px 9px;font-size:12px;font-variant-numeric:tabular-nums;" />
+        </div>
+      </div>
+      <div class="wp-row"><span>Audio Fade In</span><span id="vcFadeInVal">0s</span></div>
+      <input class="wp-slider" type="range" id="vcFadeInSlider" min="0" max="10" step="0.5" value="0" />
+      <div class="wp-row"><span>Audio Fade Out</span><span id="vcFadeOutVal">0s</span></div>
+      <input class="wp-slider" type="range" id="vcFadeOutSlider" min="0" max="10" step="0.5" value="0" />
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--text-2);cursor:pointer;">
+        <input type="checkbox" id="vcPreciseChk" checked />
+        <span>Mode Presisi (H.264/AAC + kompatibel Car Android)</span>
+      </label>
+      <button class="btn-primary" id="vcRunBtn" style="padding:8px 12px;font-size:12px;background:linear-gradient(135deg,#f43f5e,#8b5cf6);" disabled>✂ Potong Video</button>
+      <div style="font-size:11px;color:#a7f3d0;display:none;" id="vcResultMsg"></div>
+    </div>
   </div>
 
   <!-- Offline Movie / Video Player Widget -->
